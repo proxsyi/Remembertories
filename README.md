@@ -39,6 +39,10 @@ Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://mod
 
 Remembertories uses normal inventory actions. Server restrictions still apply. Modded items are matched using registry IDs and item data; compatibility can vary with mods that change the inventory itself.
 
+## License
+
+[MIT](LICENSE).
+
 ## Credits
 
 Created by [@proxsyi](https://github.com/proxsyi).
