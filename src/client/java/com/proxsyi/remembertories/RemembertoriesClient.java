@@ -27,7 +27,7 @@ public final class RemembertoriesClient implements ClientModInitializer {
 
     public String previewTitle() {
         var layouts = store.get().layouts;
-        if (preview >= layouts.size()) preview = -1;
+        if (preview >= layouts.size() || layouts.size() <= 1) preview = -1;
         return preview == -1 ? "Combined layout" : layouts.get(preview).name();
     }
 
@@ -44,21 +44,31 @@ public final class RemembertoriesClient implements ClientModInitializer {
             int left = geometry.remembertoriesLeft();
             int top = geometry.remembertoriesTop();
             int right = left + geometry.remembertoriesWidth();
-            int buttonY = Math.max(2, top - 24);
+            int bottom=0;
+            for(int i=0;i<InventoryPreferences.SLOT_COUNT;i++){
+                var slot=InventoryView.slot(client.player,i);
+                if(slot!=null)bottom=Math.max(bottom,slot.y+16);
+            }
+            int buttonY=Math.clamp(top+bottom+5,0,Math.max(0,height-20));
             int menuX = Math.clamp(left, 0, Math.max(0, width - 176));
             var widgets = Screens.getWidgets(screen);
+            int firstIndex=widgets.size();
             widgets.add(Button.builder(Component.literal("Save inventory"), b ->
-                client.gui.setScreen(new LayoutScreen(screen, this, store, sorter, true)))
+                InventoryControls.save(client,screen,this))
                 .bounds(menuX, buttonY, 84, 20).build());
             widgets.add(Button.builder(Component.literal("Saved inventories"), b ->
-                client.gui.setScreen(new LayoutScreen(screen, this, store, sorter, false)))
+                InventoryControls.toggle(client,screen,this))
                 .bounds(menuX + 86, buttonY, 90, 20).build());
-            widgets.add(Button.builder(Component.literal("‹"), b -> cycle(-1))
-                .bounds(Math.max(0, left - 22), top + 34, 20, 20).build());
-            widgets.add(Button.builder(Component.literal("›"), b -> cycle(1))
-                .bounds(Math.min(Math.max(0,width - 20), right + 2), top + 34, 20, 20).build());
+            {
+                widgets.add(Button.builder(Component.literal("‹"), b -> cycle(-1))
+                    .bounds(Math.max(0,left-22),top+Math.max(0,bottom-48),20,20).build());
+                widgets.add(Button.builder(Component.literal("›"), b -> cycle(1))
+                    .bounds(Math.min(Math.max(0,width-20),right+2),top+Math.max(0,bottom-48),20,20).build());
+            }
 
+            InventoryControls.attach(client,screen,this,store,sorter,firstIndex);
             ScreenEvents.afterExtract(screen).register((current, graphics, mouseX, mouseY, delta) -> {
+                InventoryControls.draw(current,graphics);
                 if (!store.get().ghosts || client.player == null) return;
                 String title = previewTitle();
                 Map<Integer,ItemSpec> layout;
@@ -71,7 +81,7 @@ public final class RemembertoriesClient implements ClientModInitializer {
                         if (!remembered.slots().get(i).empty()) layout.put(i, remembered.slots().get(i));
                 }
                 int actualLeft = geometry.remembertoriesLeft(), actualTop = geometry.remembertoriesTop();
-                graphics.centeredText(client.font, title, actualLeft + geometry.remembertoriesWidth()/2,
+                if(preview>=0) graphics.centeredText(client.font, title, actualLeft + geometry.remembertoriesWidth()/2,
                         actualTop + 74, 0xFFFFFFFF);
                 var ids = InventoryView.ids(client.player);
                 for (var entry : layout.entrySet()) {

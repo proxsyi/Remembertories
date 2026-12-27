@@ -28,7 +28,7 @@ public final class SlotPlanner {
     }
 
     public static Optional<Swap> next(InventoryPreferences preferences, List<ItemSpec> inventory) {
-        var targets = targets(preferences, inventory.stream().map(ItemSpec::id).toList());
+        var targets = AvailableTargets.resolve(preferences, inventory);
         Set<Integer> protectedSlots = new HashSet<>(preferences.lockedSlots);
         for (var target : targets.entrySet()) {
             int slot = target.getKey();
@@ -37,7 +37,10 @@ public final class SlotPlanner {
             for (int candidate = 0; candidate < SLOT_COUNT; candidate++) {
                 if (candidate == slot || protectedSlots.contains(candidate)) continue;
                 int score = item.match(inventory.get(candidate));
-                if (score > best) { best = score; source = candidate; }
+                if (score > best || (score == best && source >= 0 &&
+                        targets.containsKey(source) && !targets.containsKey(candidate))) {
+                    best = score; source = candidate;
+                }
             }
             if (source >= 0) return Optional.of(new Swap(source, slot));
             if (best > 0) protectedSlots.add(slot);

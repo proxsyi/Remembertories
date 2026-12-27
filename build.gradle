@@ -44,7 +44,12 @@ tasks.register('verifyPlanner', JavaExec) {
     classpath = sourceSets.plannerChecks.runtimeClasspath
     mainClass = 'com.proxsyi.remembertories.model.PlannerChecks'
 }
-check.dependsOn verifyPlanner
+tasks.register('verifyDropSafety', JavaExec) {
+    dependsOn plannerChecksClasses
+    classpath = sourceSets.plannerChecks.runtimeClasspath
+    mainClass = 'com.proxsyi.remembertories.model.DropSafetyChecks'
+}
+check.dependsOn verifyPlanner, verifyDropSafety
 
 tasks.named('runClient', JavaExec) {
     if (project.hasProperty('enhancedReload')) jvmArgs '-XX:+AllowEnhancedClassRedefinition'

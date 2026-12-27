@@ -1,0 +1,195 @@
+package com.proxsyi.remembertories.ui;
+
+import com.proxsyi.remembertories.RemembertoriesClient;
+import com.proxsyi.remembertories.mixin.ContainerScreenAccessor;
+import com.proxsyi.remembertories.model.*;
+import com.proxsyi.remembertories.sort.*;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import java.util.*;
+
+/** Additional controls share the existing inventory screen; no modal screen navigation. */
+final class InventoryExtras {
+    private enum Page { LAYOUTS, RULES, SETTINGS }
+    private static final Map<Screen,InventoryExtras> INSTANCES=new WeakHashMap<>();
+    private final Minecraft client;
+    private final Screen screen;
+    private final RemembertoriesClient controller;
+    private final PreferenceStore store;
+    private final BackgroundSorter sorter;
+    private final List<AbstractWidget> widgets=new ArrayList<>();
+    private final List<int[]> positions=new ArrayList<>();
+    private Page page=Page.LAYOUTS;
+    private boolean opened, visible;
+    private int layoutIndex, ruleIndex, x,y,w,h;
+    private String confirm="", message="";
+    private EditBox item,trigger,name;
+    private InventoryExtras(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
+        this.client=client;this.screen=screen;this.controller=controller;this.store=store;this.sorter=sorter;
+    }
+    static void attach(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
+        INSTANCES.put(screen,new InventoryExtras(client,screen,controller,store,sorter));
+    }
+    static void toggle(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
+        var e=INSTANCES.get(screen);if(e==null)return;e.opened=!e.opened;e.confirm="";e.message="";e.rebuild();
+    }
+    static void refresh(Screen screen,boolean controlsVisible){
+        var e=INSTANCES.get(screen);if(e==null)return;
+        e.visible=e.opened&&controlsVisible;
+        for(var b:e.widgets)b.visible=e.visible;
+        if(e.visible)e.place();
+    }
+    static void draw(Screen screen,GuiGraphicsExtractor graphics){
+        var e=INSTANCES.get(screen);if(e!=null&&e.visible)e.render(graphics);
+    }
+    private void geometry(){
+        var g=(ContainerScreenAccessor)screen;
+        int left=g.remembertoriesLeft(), right=left+g.remembertoriesWidth();
+        int leftRoom=Math.max(0,left-10),rightRoom=Math.max(0,screen.width-right-10);
+        boolean rightSide=rightRoom>=leftRoom;
+        w=Math.min(180,Math.max(62,rightSide?rightRoom:leftRoom));
+        x=rightSide?right+5:Math.max(2,left-w-5);
+        y=Math.max(25,Math.min(g.remembertoriesTop(),Math.max(25,screen.height-200)));
+        h=Math.min(196,screen.height-y-3);
+    }
+    private void place(){
+        geometry();
+        for(int i=0;i<widgets.size();i++){
+            var b=widgets.get(i);var p=positions.get(i);
+            int inner=w-8, bx=x+4+p[0]*inner/100, bw=Math.max(16,p[2]*inner/100-2);
+            b.setRectangle(bw,p[3],bx,y+p[1]);b.visible=visible;
+        }
+    }
+    private void addWidget(AbstractWidget b,int col,int row,int width,int height){
+        widgets.add(b);positions.add(new int[]{col,row,width,height});Screens.getWidgets(screen).add(b);
+    }
+    private Button button(String label,int col,int row,int width,Runnable action){
+        var b=Button.builder(Component.literal(label),v->action.run()).bounds(0,0,20,20).build();
+        addWidget(b,col,row,width,18);return b;
+    }
+    private EditBox edit(String value,String hint,int col,int row,int width){
+        var e=new EditBox(client.font,0,0,100,18,Component.literal(hint));
+        e.setMaxLength(128);e.setValue(value);e.setHint(Component.literal(hint));addWidget(e,col,row,width,18);return e;
+    }
+    private void changed(){
+        message=store.save()?"Saved":"Save failed";sorter.invalidate();confirm="";rebuild();
+    }
+    private boolean authorize(String key,String prompt){
+        if(confirm.equals(key)){confirm="";return true;}
+        confirm=key;message=prompt;return false;
+    }
+    private void rebuild(){
+        screen.clearFocus();Screens.getWidgets(screen).removeAll(widgets);widgets.clear();positions.clear();
+        if(!opened){visible=false;return;}
+        visible=true;
+        button(page==Page.LAYOUTS?"Layouts":page==Page.RULES?"Rules":"Settings",0,4,78,()->{
+            page=Page.values()[(page.ordinal()+1)%3];confirm="";message="";rebuild();
+        }).setTooltip(Tooltip.create(Component.literal("Switch between layouts, preferred rules and settings")));
+        button("×",78,4,22,()->{opened=false;rebuild();});
+        switch(page){case LAYOUTS->layouts();case RULES->rules();case SETTINGS->settings();}
+        place();
+    }
+    private void layouts(){
+        var p=store.get();
+        if(p.layouts.isEmpty())return;
+        layoutIndex=Math.clamp(layoutIndex,0,p.layouts.size()-1);
+        int idx=layoutIndex;var l=p.layouts.get(idx);
+        button("‹",0,26,22,()->{if(layoutIndex>0)layoutIndex--;controller.preview(layoutIndex);rebuild();}).active=idx>0;
+        button((idx+1)+"/"+p.layouts.size(),22,26,56,()->controller.preview(idx));
+        button("›",78,26,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
+        name=edit(l.name(),"Name",0,48,74);
+        name.setMaxLength(64);
+        button("✓",74,48,26,()->{
+            String value=name.getValue().trim();if(value.isEmpty())return;
+            for(int i=0;i<p.layouts.size();i++)if(i!=idx&&p.layouts.get(i).name().equalsIgnoreCase(value)){message="Name already used";return;}
+            if(!value.equals(l.name())&&DropPreferences.layout(client,store,l.name())){
+                if(!DropPreferences.setLayout(client,store,value,true)){message="Could not save";return;}
+                DropPreferences.setLayout(client,store,l.name(),false);
+            }
+            p.layouts.set(idx,new InventoryPreferences.Layout(value,l.slots(),l.enabled()));changed();
+        });
+        button(l.enabled()?"Enabled":"Disabled",0,70,62,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
+        button("↑",62,70,19,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
+        button("↓",81,70,19,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
+        button("Preview",0,92,50,()->controller.preview(idx));
+        button("Remove",50,92,50,()->{
+            if(!authorize("remove-layout","Click Remove again"))return;
+            DropPreferences.setLayout(client,store,l.name(),false);p.layouts.remove(idx);controller.preview(-1);changed();
+        });
+        button(DropPreferences.layout(client,store,l.name())?"Auto-drop: ON":"Auto-drop: OFF",0,114,100,()->{
+            boolean on=DropPreferences.layout(client,store,l.name());
+            if(!on&&!authorize("drop-layout","Again to drop extras"))return;
+            message=DropPreferences.setLayout(client,store,l.name(),!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
+        });
+    }
+    private void rules(){
+        var p=store.get();if(p.rules.isEmpty())return;
+        ruleIndex=Math.clamp(ruleIndex,0,p.rules.size()-1);
+        int idx=ruleIndex;var r=p.rules.get(idx);
+        button("‹",0,26,22,()->{ruleIndex--;rebuild();}).active=idx>0;
+        button((idx+1)+"/"+p.rules.size(),22,26,56,()->{}).active=false;
+        button("›",78,26,22,()->{ruleIndex++;rebuild();}).active=idx+1<p.rules.size();
+        item=edit(r.item().id(),"Preferred item ID",0,48,74);
+        button("✓",74,48,26,()->{
+            var spec=InventoryView.spec(client.player,Ghosts.resolve(item.getValue().trim()));
+            if(spec.empty()){message="Unknown item";return;}
+            p.rules.set(idx,new InventoryPreferences.Rule(spec,r.condition(),r.trigger(),r.slots()));changed();
+        });
+        trigger=edit(r.trigger(),"Condition item",0,70,74);
+        button("✓",74,70,26,()->{
+            var id=trigger.getValue().trim();if(Ghosts.resolve(id).isEmpty()){message="Unknown item";return;}
+            var condition=r.condition()==InventoryPreferences.Condition.ALWAYS?InventoryPreferences.Condition.PRESENT:r.condition();
+            p.rules.set(idx,new InventoryPreferences.Rule(r.item(),condition,id,r.slots()));changed();
+        });
+        button(switch(r.condition()){case ALWAYS->"Always";case PRESENT->"If present";case ABSENT->"If absent";},0,92,100,()->{
+            var condition=InventoryPreferences.Condition.values()[(r.condition().ordinal()+1)%3];
+            String id=trigger.getValue().trim();
+            if(condition!=InventoryPreferences.Condition.ALWAYS&&Ghosts.resolve(id).isEmpty()){message="Enter condition item";trigger.setFocused(true);return;}
+            p.rules.set(idx,new InventoryPreferences.Rule(r.item(),condition,condition==InventoryPreferences.Condition.ALWAYS?"":id,r.slots()));changed();
+        });
+        button("Use held",0,114,58,()->{
+            var spec=InventoryView.spec(client.player,client.player.getMainHandItem());if(spec.empty())return;
+            p.rules.set(idx,new InventoryPreferences.Rule(spec,r.condition(),r.trigger(),r.slots()));changed();
+        });
+        button("↑",58,114,21,()->{Collections.swap(p.rules,idx,idx-1);ruleIndex--;changed();}).active=idx>0;
+        button("↓",79,114,21,()->{Collections.swap(p.rules,idx,idx+1);ruleIndex++;changed();}).active=idx+1<p.rules.size();
+        button("Remove rule",0,136,100,()->{p.rules.remove(idx);changed();});
+    }
+    private void settings(){
+        var p=store.get();
+        button(p.enabled?"Sorting: ON":"Sorting: OFF",0,26,100,()->{p.enabled=!p.enabled;sorter.reset();changed();});
+        button(switch(p.mode){case AUTO->"Auto (instant)";case INSTANT->"Instant";case DELAYED->"Delayed";},0,48,100,()->{
+            p.mode=InventoryPreferences.Mode.values()[(p.mode.ordinal()+1)%3];sorter.reset();changed();
+        });
+        button("−",0,70,22,()->{p.delayTicks=Math.max(2,p.delayTicks-1);changed();});
+        button(p.delayTicks+" ticks",22,70,56,()->{}).active=false;
+        button("+",78,70,22,()->{p.delayTicks=Math.min(40,p.delayTicks+1);changed();});
+        button(p.ghosts?"Ghosts: ON":"Ghosts: OFF",0,92,100,()->{p.ghosts=!p.ghosts;changed();});
+        button(store.usingScope()?"World/server profile":"Global profile",0,114,100,()->{
+            store.setScope(!store.usingScope());controller.preview(-1);sorter.reset();rebuild();
+        }).active=store.hasContext();
+        button("Global drop: "+(DropPreferences.global()?"ON":"OFF"),0,136,100,()->{
+            boolean on=DropPreferences.global();if(!on&&!authorize("drop-global","Again to drop extras"))return;
+            message=DropPreferences.setGlobal(!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
+        });
+        Boolean local=DropPreferences.local(client);
+        button("World drop: "+(local==null?"inherit":local?"ON":"OFF"),0,158,100,()->{
+            Boolean next=local==null?Boolean.TRUE:local?Boolean.FALSE:null;
+            if(Boolean.TRUE.equals(next)&&!authorize("drop-world","Again to drop extras"))return;
+            message=DropPreferences.setLocal(client,next)?"Saved":"Save failed";sorter.invalidate();rebuild();
+        }).active=store.hasContext();
+    }
+    private void render(GuiGraphicsExtractor g){
+        // The surrounding inventory stays interactive; the panel occupies only free side space.
+        if(page==Page.LAYOUTS&&store.get().layouts.isEmpty())g.text(client.font,"No layouts",x+4,y+29,0xFFE2E2E2,true);
+        if(page==Page.RULES&&store.get().rules.isEmpty())g.text(client.font,"Use Prefer to add",x+4,y+29,0xFFE2E2E2,true);
+        if(!message.isEmpty()){
+            int mx=Math.min(Math.max(2,x),Math.max(2,screen.width-client.font.width(message)-2));
+            g.text(client.font,message,mx,Math.min(screen.height-11,y+180),0xFFFFDD90,true);
+        }
+    }
+}

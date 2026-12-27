@@ -26,10 +26,10 @@ public final class BackgroundSorter {
     public BackgroundSorter(PreferenceStore store) { this.store = store; }
     public boolean paused() { return paused; }
     public boolean fallback() { return fallback; }
-    public void invalidate() { idle = null; }
+    public void invalidate() { idle = null; ManualOverrides.reset(this); DropController.reset(this); }
     public void reset() {
         actions.clear(); expected = Map.of(); scratch = -1; idle = null;
-        paused = false; fallback = false; notBefore = ticks;
+        paused = false; fallback = false; notBefore = ticks; RetryGuard.reset(this); ManualOverrides.reset(this); DropController.reset(this);
     }
 
     public void tick(Minecraft client) {
@@ -37,6 +37,10 @@ public final class BackgroundSorter {
         LocalPlayer player = client.player;
         if (owner != player) { owner = player; reset(); }
         var preferences = store.get();
+        if (ManualOverrides.observe(this,client)) { cancel(); notBefore=ticks+1; return; }
+        if (RetryGuard.first(this) && actions.isEmpty() && expected.isEmpty()) {
+            fallback = false; paused = false; RetryGuard.begin(this, Map.of());
+        }
         if (!preferences.enabled || paused || player == null || client.gameMode == null ||
                 player.isSpectator() || !player.isAlive()) { cancel(); return; }
         // Never operate while a container, inventory, chat, or another screen has focus.
@@ -61,8 +65,8 @@ public final class BackgroundSorter {
         scratch = -1;
         var current = cache.read(player);
         if (current.equals(idle)) return;
-        var move = SlotPlanner.next(preferences, current);
-        if (move.isEmpty()) { idle = current; return; }
+        var move = SlotPlanner.next(ManualOverrides.effective(this,preferences), current);
+        if (move.isEmpty()) { if(!DropController.tick(this,client,store,current,ticks))idle = current; return; }
         if (!prepare(player, move.get())) { idle = current; return; }
         // Instant completes one logical swap as a bounded batch; delay spaces vanilla clicks.
         if (delayed) sendOne(client, player, true);
@@ -86,7 +90,7 @@ public final class BackgroundSorter {
             actions.add(new Click(source == hotbar ? target : source, hotbar));
         } else {
             int selected = player.getInventory().getSelectedSlot();
-            var locked = store.get().lockedSlots;
+            var locked = ManualOverrides.protectedSlots(this,store.get());
             // An ordinary hotbar swap can exchange any two main slots in three clicks.
             // No cursor, drops, creative item injection or simultaneous container access.
             for (int i = 0; i < 9; i++) {
@@ -109,6 +113,7 @@ public final class BackgroundSorter {
         map.put(target, InventoryView.stack(player,target).copy());
         if (scratch >= 0) map.put(scratch, InventoryView.stack(player,scratch).copy());
         expected = map;
+        RetryGuard.begin(this, map);
         return true;
     }
 
@@ -126,19 +131,21 @@ public final class BackgroundSorter {
                 || first.getCount() > hotbar.getMaxStackSize(first) || second.getCount() > slot.getMaxStackSize(second)) {
             cancel(); paused = true; return;
         }
+        RetryGuard.step(this, action.inventorySlot(), action.hotbar(), first, second);
         expected.put(action.inventorySlot(), second);
         expected.put(action.hotbar(), first);
         // Supported client game-mode action: server remains authoritative over the real menu.
         client.gameMode.handleContainerInput(player.inventoryMenu.containerId, slot.index,
                 InventoryView.actualIndex(action.hotbar()), ContainerInput.SWAP, player);
+        ManualOverrides.ownAction(this,player);
         if (!matches(player, expected)) { correction(player); return; }
-        notBefore = ticks + (delayed ? store.get().delayTicks : 2);
+        notBefore = ticks + (delayed ? store.get().delayTicks : 1);
         idle = null;
     }
 
     private static boolean matches(LocalPlayer player, Map<Integer, ItemStack> predicted) {
         for (var entry : predicted.entrySet())
-            if (!ItemStack.matches(InventoryView.stack(player,entry.getKey()), entry.getValue())) return false;
+            if (!ItemStack.isSameItemSameComponents(InventoryView.stack(player,entry.getKey()), entry.getValue())) return false;
         return player.inventoryMenu.getCarried().isEmpty();
     }
 
@@ -147,17 +154,22 @@ public final class BackgroundSorter {
     }
 
     private void correction(LocalPlayer player) {
+        boolean rejected = RetryGuard.rollback(this, player);
         cancel();
-        // A corrected prediction can be ordinary synchronization delay. Do not
-        // retry the rejected move immediately; wait for new inventory input.
+        // Pickups, consumption, death and independent changes are not rejected clicks.
+        if (!rejected) { notBefore = ticks + 2; return; }
         idle = cache.read(player);
+        notBefore = ticks + 5;
+        if (!RetryGuard.repeated(this, ticks)) return;
         if (store.get().mode == InventoryPreferences.Mode.AUTO && !fallback) {
             fallback = true;
             notBefore = ticks + 20;
-            player.sendSystemMessage(Component.literal("Remembertories: inventory changed during a move. Using delayed mode on the next inventory change."));
+            RetryGuard.reset(this);
+            RetryGuard.begin(this, Map.of());
+            player.sendSystemMessage(Component.literal("Remembertories: repeated rejected moves. Delayed mode will be used on the next inventory change."));
         } else {
             paused = true;
-            player.sendSystemMessage(Component.literal("Remembertories: inventory action was not confirmed. Sorting paused; resume only where the server permits it."));
+            player.sendSystemMessage(Component.literal("Remembertories: repeated rejected moves. Sorting paused."));
         }
     }
 }

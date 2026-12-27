@@ -16,12 +16,14 @@ public record ItemSpec(String id, String encoded, Map<String,String> components,
     public int match(ItemSpec candidate) {
         if (empty() || candidate.empty()) return 0;
         boolean sameId = id.equals(candidate.id);
-        if (sameId && components.equals(candidate.components)) return 100_000;
+        var desired = MatchQuality.meaningful(components);
+        var actual = MatchQuality.meaningful(candidate.components);
+        if (sameId && desired.equals(actual)) return 100_000;
         int similarity = 0;
-        for(var entry:components.entrySet()) {
-            if (entry.getValue().equals(candidate.components.get(entry.getKey()))) similarity += 12;
+        for(var entry:desired.entrySet()) {
+            if (entry.getValue().equals(actual.get(entry.getKey()))) similarity += 12;
         }
-        similarity -= Math.abs(components.size()-candidate.components.size());
+        similarity -= Math.abs(desired.size()-actual.size());
         if (sameId) return 50_000 + Math.max(0,similarity);
         // Registry tags and the final identifier word express a category across
         // material tiers and mod namespaces. Neither alone authorizes arbitrary substitutions.
