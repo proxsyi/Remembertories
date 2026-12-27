@@ -54,7 +54,7 @@ final class InventoryExtras {
         var g=(ContainerScreenAccessor)screen;
         int left=g.remembertoriesLeft(), right=left+g.remembertoriesWidth();
         int leftRoom=Math.max(0,left-10),rightRoom=Math.max(0,screen.width-right-10);
-        boolean rightSide=true;
+        boolean rightSide=page!=Page.SETTINGS;
         w=Math.min(180,Math.max(62,rightSide?rightRoom:leftRoom));
         x=rightSide?right+5:Math.max(2,left-w-5);
         y=Math.max(4,g.remembertoriesTop());

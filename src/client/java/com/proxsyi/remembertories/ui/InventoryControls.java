@@ -61,8 +61,9 @@ public final class InventoryControls {
         geometry=(ContainerScreenAccessor)screen;
         prefer=button("Prefer",()->{mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;SlotPreferenceEditor.start(this.screen);feedback="";refresh();});
         lock=button("Lock",()->{mode=Mode.LOCK;selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
-        manage=button("⚙",()->InventoryExtras.toggle(client,screen,controller,store,sorter));
-        manage.setTooltip(Tooltip.create(Component.literal("Manage layouts, priority, conditions and settings")));
+        manage=button("",()->InventoryExtras.toggle(client,screen,controller,store,sorter));
+        SettingsGlyph.attach(screen,manage);
+        manage.setTooltip(Tooltip.create(Component.literal("Open or close Remembertories settings")));
         accept=button("✓",this::accept);
         cancel=button("×",()->{mode=Mode.NORMAL;selected.clear();SlotPreferenceEditor.start(this.screen);feedback="";screen.clearFocus();refresh();});
         name=new EditBox(client.font,0,0,100,20,Component.literal("Inventory name"));
