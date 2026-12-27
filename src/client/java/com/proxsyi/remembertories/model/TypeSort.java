@@ -47,10 +47,11 @@ public final class TypeSort {
         return desired.equals(actual)||desired.equals("armor")&&actual.startsWith("armor/");
     }
     public static int score(ItemSpec desired,ItemSpec actual,int slot){
-        if(desired.empty()||actual.empty())return 0;
+        if(desired.empty()||actual.empty()||desired.incomplete()||actual.incomplete())return 0;
         boolean selector=isSelector(desired);
         int exact=selector?0:desired.match(actual);
         if(exact>=100_000)return exact;
+        if(!selector&&!desired.compatibleIdentity(actual))return 0;
         String category=category(desired),other=category(actual);
         boolean equipment=category.startsWith("armor")||category.equals("weapons")||category.equals("tools");
         int rank=equipment?EquipmentQuality.ranking(actual):0;

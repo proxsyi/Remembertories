@@ -16,7 +16,7 @@ public final class DropPolicy {
         var extras=new ArrayList<Integer>();
         for(int i=0;i<inventory.size();i++){
             var item=inventory.get(i);
-            if(i>=37||item.empty()||protectedSlots.contains(i)||p.lockedSlots.contains(i))continue;
+            if(i>=37||item.empty()||item.incomplete()||protectedSlots.contains(i)||p.lockedSlots.contains(i))continue;
             boolean wanted=false;
             for(var entry:allowed.entrySet())if(TypeSort.score(entry.getKey(),item,entry.getValue())>0){wanted=true;break;}
             if(!wanted)extras.add(i);

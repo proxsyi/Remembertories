@@ -12,13 +12,20 @@ public record ItemSpec(String id, String encoded, Map<String,String> components,
         tags = tags == null ? List.of() : List.copyOf(tags);
     }
     public boolean empty() { return id.isBlank(); }
+    public boolean incomplete(){return tags.contains("remembertories:incomplete-data");}
+    public boolean customIdentity(){return MatchQuality.hasIdentity(components);}
+    public boolean compatibleIdentity(ItemSpec other){
+        return (!customIdentity()&&!other.customIdentity())||
+            id.equals(other.id)&&MatchQuality.sameIdentity(components,other.components);
+    }
 
     public int match(ItemSpec candidate) {
-        if (empty() || candidate.empty()) return 0;
+        if (empty() || candidate.empty() || incomplete() || candidate.incomplete()) return 0;
         boolean sameId = id.equals(candidate.id);
         var desired = MatchQuality.meaningful(components);
         var actual = MatchQuality.meaningful(candidate.components);
         if (sameId && desired.equals(actual)) return 100_000;
+        if(!compatibleIdentity(candidate))return 0;
         int similarity = 0;
         for(var entry:desired.entrySet()) {
             if (entry.getValue().equals(actual.get(entry.getKey()))) similarity += 12;

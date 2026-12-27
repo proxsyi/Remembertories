@@ -31,15 +31,19 @@ public final class InventoryView {
         try {
             var ops=player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
             var json=ItemStack.CODEC.encodeStart(ops,stack.copyWithCount(1)).result().orElse(null);
-            if (json != null && json.isJsonObject() && json.toString().length() <= 16_384) {
-                encoded=json.toString();
+            if (json != null && json.isJsonObject()) {
+                String full=json.toString();
+                if(full.length()<=131_072){
+                encoded=full;
                 var c=json.getAsJsonObject().get("components");
                 if(c!=null&&c.isJsonObject()) for (var e:c.getAsJsonObject().entrySet())
                     components.put(e.getKey(),e.getValue().toString());
+                }
             }
         } catch (RuntimeException ignored) { /* Retain the registry identity when a component is unavailable. */ }
         var tags=new TreeSet<>(stack.typeHolder().tags().map(t->t.location().toString()).sorted().toList());
         tags.addAll(ItemCategories.tags(stack));
+        if(encoded.isBlank())tags.add("remembertories:incomplete-data");
         return new ItemSpec(id,encoded,components,List.copyOf(tags));
     }
 

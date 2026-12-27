@@ -27,7 +27,7 @@ final class PreferenceContextActions {
             if(popup!=null&&popup.contains(event.x(),event.y())){
                 if(event.button()==1){
                     int index=(int)(event.x()-popup.x()-2)/18;
-                    if(index>=0&&index<popup.items().size())remove(store,sorter,popup.slot(),popup.items().get(index));
+                    if(index>=0&&index<popup.items().size())remove(s,store,sorter,popup.slot(),popup.items().get(index));
                 }
                 CONSUMED.add(s);return false;
             }
@@ -37,7 +37,7 @@ final class PreferenceContextActions {
             for(int i=0;i<InventoryPreferences.SLOT_COUNT;i++){
                 var slot=InventoryView.slot(player,i);if(slot==null)continue;
                 int x=geo.remembertoriesLeft()+slot.x,y=geo.remembertoriesTop()+slot.y;
-                if(event.x()>=x&&event.x()<x+16&&event.y()>=y&&event.y()<y+16&&remove(store,sorter,i,null)){
+                if(event.x()>=x&&event.x()<x+16&&event.y()>=y&&event.y()<y+16&&remove(s,store,sorter,i,null)){
                     POPUPS.remove(s);CONSUMED.add(s);return false;
                 }
             }
@@ -54,7 +54,8 @@ final class PreferenceContextActions {
         POPUPS.put(s,new Popup(slot,x,y,width,slotX,slotY,List.copyOf(items)));
     }
     static void clear(Screen s){POPUPS.remove(s);}
-    private static boolean remove(PreferenceStore store,BackgroundSorter sorter,int slot,ItemSpec item){
+    static boolean removeSlot(Screen screen,PreferenceStore store,BackgroundSorter sorter,int slot){return remove(screen,store,sorter,slot,null);}
+    private static boolean remove(Screen screen,PreferenceStore store,BackgroundSorter sorter,int slot,ItemSpec item){
         if(store.unavailable())return false;
         var prefs=store.get();var old=prefs.rules;
         var updated=new ArrayList<InventoryPreferences.Rule>();boolean changed=false;
@@ -66,6 +67,6 @@ final class PreferenceContextActions {
         if(!changed)return false;
         prefs.rules=updated;
         if(!store.save()){prefs.rules=old;return false;}
-        sorter.invalidate();return true;
+        sorter.invalidate();InventoryExtras.contentsChanged(screen);return true;
     }
 }

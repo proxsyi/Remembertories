@@ -18,6 +18,7 @@ public final class BackgroundSorter {
     private boolean paused;
     private int ticks;
     private int notBefore;
+    private long delayUntilNanos;
     private final Deque<Click> actions = new ArrayDeque<>();
     private Map<Integer, ItemStack> expected = Map.of();
     private int scratch = -1;
@@ -29,7 +30,7 @@ public final class BackgroundSorter {
     public void invalidate() { idle = null; ManualOverrides.reset(this); DropController.reset(this); }
     public void reset() {
         actions.clear(); expected = Map.of(); scratch = -1; idle = null;
-        paused = false; fallback = false; notBefore = ticks; DelaySequence.reset(this); RetryGuard.reset(this); ManualOverrides.reset(this); DropController.reset(this); SortNowKey.finish(this);
+        paused = false; fallback = false; notBefore = ticks; delayUntilNanos=0; DelaySequence.reset(this); RetryGuard.reset(this); ManualOverrides.reset(this); DropController.reset(this); SortNowKey.finish(this);
     }
 
     public void tick(Minecraft client) {
@@ -72,7 +73,7 @@ public final class BackgroundSorter {
             correction(player);
             return;
         }
-        if (ticks < notBefore) return;
+        if (ticks < notBefore || System.nanoTime()<delayUntilNanos) return;
         boolean delayed = VisibleSort.active(this) || preferences.mode == InventoryPreferences.Mode.DELAYED ||
                 (preferences.mode == InventoryPreferences.Mode.AUTO && fallback);
         if (!actions.isEmpty()) {
@@ -167,7 +168,8 @@ public final class BackgroundSorter {
         ManualOverrides.ownAction(this,player);
         if (!matches(player, expected)) { correction(player); return; }
         if(visible&&!VisibleSort.point(this,client,hotbar)){cancel();SortNowKey.finish(this);return;}
-        notBefore = ticks + (delayed ? DelaySequence.next(this,store.get()) : 1);
+        notBefore=ticks+1;
+        delayUntilNanos=delayed?System.nanoTime()+DelaySequence.next(this,store.get())*1_000_000L:0;
         idle = null;
     }
 
@@ -178,7 +180,7 @@ public final class BackgroundSorter {
     }
 
     private void cancel() {
-        actions.clear(); expected = Map.of(); scratch = -1; idle = null;
+        actions.clear(); expected = Map.of(); scratch = -1; idle = null; delayUntilNanos=0;
     }
 
     private void correction(LocalPlayer player) {

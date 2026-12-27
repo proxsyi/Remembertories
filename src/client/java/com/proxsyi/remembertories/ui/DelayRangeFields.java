@@ -5,23 +5,30 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
-/** Numeric preference input shared by the settings interfaces. */
+/** Numeric millisecond range. Valid values are applied as they're entered. */
 final class DelayRangeFields {
     final EditBox min,max;
-    DelayRangeFields(Font font,InventoryPreferences p){
-        min=number(font,"Min ticks",p.delayMinTicks());
-        max=number(font,"Max ticks",p.delayMaxTicks());
+    DelayRangeFields(Font font,InventoryPreferences p,Runnable changed){
+        min=number(font,"Min ms",p.delayMinMs());
+        max=number(font,"Max ms",p.delayMaxMs());
+        min.setResponder(value->numeric(min,value,changed));max.setResponder(value->numeric(max,value,changed));
     }
-    private static EditBox number(Font font,String label,int ticks){
+    private static EditBox number(Font font,String label,int millis){
         var box=new EditBox(font,0,0,50,20,Component.literal(label));
-        box.setHint(Component.literal(label));box.setMaxLength(2);box.setValue(Integer.toString(ticks));
-        UiTips.set(box,label+" (2–40 ticks). Use equal values for a fixed delay.");
+        box.setHint(Component.literal(label));box.setMaxLength(5);
+        box.setValue(Integer.toString(millis));
+        UiTips.set(box,label+" (0–10,000 ms). Equal values use a fixed delay.");
         return box;
+    }
+    private static void numeric(EditBox field,String value,Runnable changed){
+        String clean=value.replaceAll("[^0-9]","");
+        if(!value.equals(clean)){field.setValue(clean);return;}
+        changed.run();
     }
     boolean apply(InventoryPreferences p){
         try{
-            int lo=Integer.parseInt(min.getValue().trim()),hi=Integer.parseInt(max.getValue().trim());
-            if(lo<2||hi>40||lo>hi)return false;
+            int lo=Integer.parseInt(min.getValue()),hi=Integer.parseInt(max.getValue());
+            if(lo<0||hi>InventoryPreferences.MAX_DELAY_MS||lo>hi)return false;
             p.setDelayRange(lo,hi);return true;
         }catch(NumberFormatException e){return false;}
     }

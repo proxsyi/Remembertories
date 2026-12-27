@@ -27,6 +27,14 @@ public final class PlannerChecks {
         p.rules.add(new InventoryPreferences.Rule(food,InventoryPreferences.Condition.PRESENT,closest.id(),List.of(InventoryPreferences.OFFHAND,0)));
         p.lockedSlots.add(0);inv.set(20,food);
         expect(SlotPlanner.next(p,inv).orElseThrow().equals(new SlotPlanner.Swap(20,InventoryPreferences.OFFHAND)),"conditional offhand preference wins and never moves locked slot");
+        // Server custom items can share a carrier but must never become substitutes.
+        var tokenA=new ItemSpec("minecraft:paper","",Map.of("minecraft:custom_data","{token:a}","minecraft:item_model","custom:amber"),List.of());
+        var tokenB=new ItemSpec("minecraft:paper","",Map.of("minecraft:custom_data","{token:b}","minecraft:item_model","custom:blue"),List.of());
+        var plain=new ItemSpec("minecraft:paper","",Map.of(),List.of());
+        var incomplete=new ItemSpec("minecraft:paper","",Map.of(),List.of("remembertories:incomplete-data"));
+        expect(TypeSort.score(tokenA,tokenA,0)==100_000&&TypeSort.score(tokenA,tokenB,0)==0&&
+               TypeSort.score(tokenA,plain,0)==0&&TypeSort.score(plain,incomplete,0)==0,
+               "server custom data and models are preserved as distinct item identities");
         // A consumed totem, depleted food, or broken weapon must refill from a saved backup.
         var consumable=item("example:totem","example:rescue","");
         var refills=new InventoryPreferences();

@@ -24,20 +24,26 @@ public final class Ghosts {
         return BuiltInRegistries.ITEM.getOptional(id).map(item -> item.getDefaultInstance()).orElse(ItemStack.EMPTY);
     }
 
-    public static void draw(GuiGraphicsExtractor graphics, ItemSpec spec, int x, int y, boolean occupied) {
-        var player=Minecraft.getInstance().player;
+    /** Resolve complete component data against the current client's live registry.
+     * Minecraft supplies the baked models and textures, including accepted resource packs.
+     */
+    public static ItemStack stack(ItemSpec spec,LocalPlayer player) {
+        if(spec.empty()||spec.incomplete())return ItemStack.EMPTY;
         if(owner!=player){owner=player;CACHE.clear();}
         ItemStack stack=CACHE.get(spec);
-        if(stack==null){
-        stack = resolve(spec.id());
-        if (!spec.encoded().isEmpty() && player != null) {
+        if(stack!=null)return stack;
+        stack=resolve(spec.id());
+        if(!spec.encoded().isEmpty()&&player!=null){
             try {
-                var ops=Minecraft.getInstance().player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
-                stack=ItemStack.CODEC.parse(ops,JsonParser.parseString(spec.encoded())).result().orElse(stack);
-            } catch(RuntimeException ignored) {}
+                var ops=player.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+                stack=ItemStack.CODEC.parse(ops,JsonParser.parseString(spec.encoded())).result().orElse(ItemStack.EMPTY);
+            }catch(RuntimeException ignored){stack=ItemStack.EMPTY;}
         }
-        CACHE.put(spec,stack);
-        }
+        CACHE.put(spec,stack);return stack;
+    }
+
+    public static void draw(GuiGraphicsExtractor graphics, ItemSpec spec, int x, int y, boolean occupied) {
+        var stack=stack(spec,Minecraft.getInstance().player);
         if (stack.isEmpty()) return;
         graphics.pose().pushMatrix();
         graphics.pose().translate(x + (occupied ? 7 : 0), y + (occupied ? 7 : 0));

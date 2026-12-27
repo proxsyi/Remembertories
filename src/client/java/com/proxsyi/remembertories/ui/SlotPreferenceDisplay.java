@@ -3,8 +3,6 @@ package com.proxsyi.remembertories.ui;
 import com.proxsyi.remembertories.mixin.ContainerScreenAccessor;
 import com.proxsyi.remembertories.model.*;
 import com.proxsyi.remembertories.sort.InventoryView;
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import net.fabricmc.fabric.api.client.screen.v1.*;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -20,8 +18,6 @@ import java.util.*;
 final class SlotPreferenceDisplay {
     private static final Path CONFIG=FabricLoader.getInstance().getConfigDir().resolve("remembertories-hover.txt");
     private static boolean hover=read();
-    private static LocalPlayer owner;
-    private static final Map<ItemSpec,ItemStack> ICONS=new WeakHashMap<>();
     private record RuleCache(List<InventoryPreferences.Rule> rules,Map<Integer,List<ItemSpec>> bySlot){}
     private static final Map<InventoryPreferences,RuleCache> RULES=new WeakHashMap<>();
     private static Map<Integer,List<ItemSpec>> savedRules(InventoryPreferences prefs){
@@ -48,15 +44,7 @@ final class SlotPreferenceDisplay {
     static void attach(Screen screen,PreferenceStore store){
         ScreenEvents.afterExtract(screen).register((s,g,x,y,d)->render(s,store,g,x,y));
     }
-    private static ItemStack icon(LocalPlayer player,ItemSpec spec){
-        if(owner!=player){owner=player;ICONS.clear();}
-        return ICONS.computeIfAbsent(spec,k->{
-            var result=Ghosts.resolve(k.id());
-            try{if(!k.encoded().isEmpty())result=ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(JsonOps.INSTANCE),
-                JsonParser.parseString(k.encoded())).result().orElse(result);}catch(RuntimeException ignored){}
-            return result;
-        });
-    }
+    private static ItemStack icon(LocalPlayer player,ItemSpec spec){return Ghosts.stack(spec,player);}
     private static void render(Screen screen,PreferenceStore store,GuiGraphicsExtractor g,int mx,int my){
         var player=Minecraft.getInstance().player;if(player==null||EmptySlotGhosts.preview(screen)){PreferenceContextActions.clear(screen);return;}
         var geo=(ContainerScreenAccessor)screen;

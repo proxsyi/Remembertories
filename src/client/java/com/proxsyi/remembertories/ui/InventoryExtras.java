@@ -14,7 +14,7 @@ import java.util.*;
 
 /** Additional controls share the existing inventory screen; no modal screen navigation. */
 final class InventoryExtras {
-    private enum Page { LAYOUTS, RULES, SETTINGS }
+    private enum Page { LAYOUTS, RULES }
     private static final Map<Screen,InventoryExtras> INSTANCES=new WeakHashMap<>();
     private final Minecraft client;
     private final Screen screen;
@@ -35,16 +35,9 @@ final class InventoryExtras {
         INSTANCES.put(screen,new InventoryExtras(client,screen,controller,store,sorter));
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.remove(screen).register(INSTANCES::remove);
         var left=new InventoryExtras(client,screen,controller,store,sorter);
-        left.page=DisplaySettings.inventory()?Page.SETTINGS:Page.RULES;left.opened=true;
+        left.page=Page.RULES;left.opened=true;
         PersistentSettings.attach(screen,left);left.rebuild();
-        var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;right.layoutIndex=Math.max(0,KitSelection.current(store));SelectedTabState.set(screen,0);right.rebuild();
-    }
-    static void toggle(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
-        var e=INSTANCES.get(screen);if(e==null)return;
-        Page target=Page.values()[TopTabs.take(screen)];
-        if(target==Page.SETTINGS)return;
-        if(e.opened&&e.page==target)return;
-        e.page=target;SelectedTabState.set(screen,target.ordinal());e.opened=true;e.confirm="";e.message="";e.rebuild();
+        var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;right.layoutIndex=Math.max(0,KitSelection.current(store));right.rebuild();
     }
     static void refresh(Screen screen,boolean controlsVisible){
         var e=INSTANCES.get(screen);if(e==null)return;
@@ -53,9 +46,6 @@ final class InventoryExtras {
         if(e.visible)e.place();
         var left=PersistentSettings.get(screen);
         if(left!=null){
-            Page target=DisplaySettings.inventory()?Page.SETTINGS:Page.RULES;
-            if(left.page!=target){left.page=target;left.rebuild();}
-            if(!DisplaySettings.inventory()&&e.page!=Page.LAYOUTS){e.page=Page.LAYOUTS;e.opened=true;e.rebuild();}
             left.visible=controlsVisible;
             for(var b:left.widgets)b.visible=controlsVisible;
             if(left.visible)left.place();
@@ -67,7 +57,7 @@ final class InventoryExtras {
     }
     static void profileSaved(Screen screen,int index){
         var right=INSTANCES.get(screen);
-        if(right!=null){right.layoutIndex=index;right.page=Page.LAYOUTS;right.opened=true;right.message="Saved";SelectedTabState.set(screen,0);right.rebuild();}
+        if(right!=null){right.layoutIndex=index;right.page=Page.LAYOUTS;right.opened=true;right.message="Saved";right.rebuild();}
         var left=PersistentSettings.get(screen);if(left!=null&&left.opened&&left.page==Page.RULES)left.rebuild();
     }
     static void draw(Screen screen,GuiGraphicsExtractor graphics){
@@ -81,29 +71,20 @@ final class InventoryExtras {
         boolean rightSide=PersistentSettings.get(screen)!=this;
         w=Math.min(180,Math.max(62,rightSide?rightRoom:leftRoom));
         x=rightSide?right+5:Math.max(2,left-w-5);
-        y=Math.max(4,g.remembertoriesTop()+(rightSide&&DisplaySettings.inventory()?24:0));
+        y=Math.max(4,g.remembertoriesTop());
         h=Math.min(196,screen.height-y-3);
     }
     private void place(){
         geometry();
-        int maxRow=20;for(int[] pos:positions)if(pos[1]>=0)maxRow=Math.max(maxRow,pos[1]+20-(page==Page.SETTINGS?26:0));
+        int maxRow=20;for(int[] pos:positions)if(pos[1]>=0)maxRow=Math.max(maxRow,pos[1]+20);
         double scale=Math.min(1.0,Math.max(.55,(screen.height-y-15)/(double)maxRow));
         for(int i=0;i<widgets.size();i++){
             var b=widgets.get(i);var p=positions.get(i);
-            if(p[1]==-100){
-                var geo=(ContainerScreenAccessor)screen;
-                int right=geo.remembertoriesLeft()+geo.remembertoriesWidth();
-                int gearX=Math.min(screen.width-20,right+4);
-                int start=gearX+22, available=screen.width-start-2, tabY=geo.remembertoriesTop();
-                if(available<57){start=Math.max(2,screen.width-110);available=screen.width-start-2;tabY+=22;}
-                int tabWidth=Math.max(18,Math.min(55,(available-4)/3));
-                b.setRectangle(tabWidth,20,start+p[0]*(tabWidth+2),Math.max(0,tabY));b.visible=visible;continue;
-            }
             int inner=w-8, bx=x+4+p[0]*inner/100, bw=Math.max(16,p[2]*inner/100-2);
             if(b instanceof Button && b.getMessage().getString().length()==1 && "‹›↑↓✓×−+".contains(b.getMessage().getString())){
                 bx+=Math.max(0,(bw-20)/2);bw=20;
             }
-            int row=page==Page.SETTINGS?p[1]-26:p[1];
+            int row=p[1];
             b.setRectangle(bw,Math.max(13,(int)Math.floor(20*scale)),bx,y+Math.max(0,(int)(row*scale)));b.visible=visible;
         }
     }
@@ -129,20 +110,16 @@ final class InventoryExtras {
         screen.clearFocus();Screens.getWidgets(screen).removeAll(widgets);widgets.clear();positions.clear();
         if(!opened){visible=false;return;}
         visible=true;
-        InventoryTabs.add(screen,widgets,positions,page.ordinal(),()->{
-            page=Page.values()[(page.ordinal()+1)%3];confirm="";message="";rebuild();
-        });
-        if(PersistentSettings.get(screen)!=this)InventoryTabClose.set(screen,()->{opened=false;rebuild();});
-        switch(page){case LAYOUTS->layouts();case RULES->rules();case SETTINGS->settings();}
+        switch(page){case LAYOUTS->layouts();case RULES->rules();}
         place();
     }
     private void layouts(){
         var p=store.get();
         var scopeButton=button(store.scopeLabel(),0,0,100,()->{
-            store.setScope(!store.usingScope());KitSelection.scope(store.scopeKey());
+            if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());
             controller.preview(-1);sorter.reset();layoutIndex=Math.max(0,KitSelection.current(store));
             confirm="";message="";rebuild();var left=PersistentSettings.get(screen);if(left!=null)left.rebuild();
-        });UiTips.set(scopeButton,"Switch between global saves and saves for this world or server.");scopeButton.active=store.hasContext();
+        });UiTips.set(scopeButton,"Local saves belong to this world or server. Global saves work everywhere.");scopeButton.active=store.hasContext();
         UiTips.set(button("New Profile",0,22,100,()->InventoryControls.newProfile(screen)),"Save the current inventory as a new named profile.");
         if(p.layouts.isEmpty())return;
         layoutIndex=Math.clamp(layoutIndex,0,p.layouts.size()-1);
@@ -180,7 +157,7 @@ final class InventoryExtras {
         item=edit(r.item().id(),"Preferred item ID",0,22,74);
         UiTips.set(button("✓",74,22,26,()->{
             var spec=InventoryView.spec(client.player,Ghosts.resolve(item.getValue().trim()));
-            if(spec.empty()){message="Unknown item";return;}
+            if(spec.empty()||spec.incomplete()){message="Unknown or unsupported item";return;}
             p.rules.set(idx,new InventoryPreferences.Rule(spec,r.condition(),r.trigger(),r.slots()));changed();
         }),"Save the preferred item.");
         button(switch(r.condition()){case ALWAYS->"Always";case PRESENT->"If present";case ABSENT->"If absent";},0,44,50,()->{
@@ -190,7 +167,7 @@ final class InventoryExtras {
             p.rules.set(idx,new InventoryPreferences.Rule(r.item(),condition,condition==InventoryPreferences.Condition.ALWAYS?"":id,r.slots()));changed();
         });
         button("Use held",50,44,50,()->{
-            var spec=InventoryView.spec(client.player,client.player.getMainHandItem());if(spec.empty())return;
+            var spec=InventoryView.spec(client.player,client.player.getMainHandItem());if(spec.empty()||spec.incomplete()){message="Item data cannot be saved";return;}
             p.rules.set(idx,new InventoryPreferences.Rule(spec,r.condition(),r.trigger(),r.slots()));changed();
         });
         trigger=edit(r.trigger(),"Condition item ID",0,66,74);
@@ -205,38 +182,12 @@ final class InventoryExtras {
         button("Priority "+(idx+1),22,110,56,()->{}).active=false;
         button("↓",78,110,22,()->{Collections.swap(p.rules,idx,idx+1);ruleIndex++;changed();}).active=idx+1<p.rules.size();
     }
-    private void settings(){
-        var p=store.get();
-        button(p.enabled?"Background: ON":"Background: OFF",0,26,100,()->{p.enabled=!p.enabled;sorter.reset();changed();});
-        button(switch(p.mode){case AUTO->"Auto (instant)";case INSTANT->"Instant";case DELAYED->"Delayed";},0,48,100,()->{
-            p.mode=InventoryPreferences.Mode.values()[(p.mode.ordinal()+1)%3];sorter.reset();changed();
-        });
-        var delay=new DelayRangeFields(client.font,p);
-        addWidget(delay.min,0,70,50,20);addWidget(delay.max,50,70,50,20);
-        UiTips.set(button("Apply delay range",0,92,100,()->{
-            if(!delay.apply(p)){message="Use 2–40 ticks, min ≤ max";return;}
-            sorter.reset();changed();
-        }),"Set minimum and maximum sorting delay in ticks. Equal values use a fixed delay.");
-        UiTips.set(button(p.visibleSort?"Visible sort: ON":"Visible sort: OFF",0,114,100,()->{p.visibleSort=!p.visibleSort;sorter.reset();changed();}),"Open inventory, move the cursor between slots, swap without dropping, and close when done.");
-        button(p.ghosts?"Ghosts: ON":"Ghosts: OFF",0,136,100,()->{p.ghosts=!p.ghosts;changed();});
-        button("Global drop: "+(DropPreferences.global()?"ON":"OFF"),0,158,100,()->{
-            boolean on=DropPreferences.global();
-            message=DropPreferences.setGlobal(!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
-        });
-        Boolean local=DropPreferences.local(client);
-        button("World drop: "+(local==null?"inherit":local?"ON":"OFF"),0,180,100,()->{
-            Boolean next=local==null?Boolean.TRUE:local?Boolean.FALSE:null;
-            message=DropPreferences.setLocal(client,next)?"Saved":"Save failed";sorter.invalidate();rebuild();
-        }).active=store.hasContext();
-        SlotPreferenceDisplay.setting(screen,widgets,positions);positions.getLast()[1]=202;
-        TypeChoiceControls.setting(screen,widgets,positions,sorter);positions.getLast()[1]=224;
-    }
     private void render(GuiGraphicsExtractor g){
         // The surrounding inventory stays interactive; the panel occupies only free side space.
         var p=store.get();
         if(page==Page.LAYOUTS){
             if(p.layouts.isEmpty()){
-                g.centeredText(client.font,"No saved profiles",x+w/2,y+47,0xFFFFFFFF);
+                g.centeredText(client.font,"No saves",x+w/2,y+47,0xFFFFFFFF);
             }
         }else if(page==Page.RULES&&p.rules.isEmpty()){
             g.centeredText(client.font,"No preferred rules",x+w/2,y+3,0xFFFFFFFF);
@@ -244,8 +195,12 @@ final class InventoryExtras {
         if(!message.isEmpty()){
             int bottom=y;
             for(var widget:widgets)if(widget.visible)bottom=Math.max(bottom,widget.getY()+widget.getHeight());
-            int mx=Math.clamp(x+(w-client.font.width(message))/2,2,Math.max(2,screen.width-client.font.width(message)-2));
-            g.text(client.font,message,mx,Math.min(screen.height-11,bottom+5),0xFFFFDD90,true);
+            int feedbackY=bottom+5;
+            if(page==Page.LAYOUTS&&p.layouts.isEmpty())feedbackY=Math.max(feedbackY,y+60);
+            if(page==Page.RULES&&p.rules.isEmpty())feedbackY=Math.max(feedbackY,y+17);
+            String label=client.font.plainSubstrByWidth(message,Math.max(1,w-8));
+            int mx=Math.clamp(x+(w-client.font.width(label))/2,2,Math.max(2,screen.width-client.font.width(label)-2));
+            if(feedbackY<=screen.height-11)g.text(client.font,label,mx,feedbackY,0xFFFFDD90,true);
         }
     }
 }

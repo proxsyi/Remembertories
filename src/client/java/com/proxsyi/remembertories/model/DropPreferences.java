@@ -40,17 +40,8 @@ public final class DropPreferences {
             return true;
         }catch(Exception e){return false;}
     }
-    private static String context(Minecraft c){
-        try{
-            String key="";
-            if(c.getSingleplayerServer()!=null)key="world:"+c.getSingleplayerServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
-            else if(c.getCurrentServer()!=null)key="server:"+c.getCurrentServer().ip.trim().toLowerCase(Locale.ROOT);
-            return key.isEmpty()?"":HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)));
-        }catch(Exception e){return "";}
-    }
-    private static String layoutKey(Minecraft c, PreferenceStore store, String name){
-        return (store.usingScope()?context(c):"global")+":"+name;
-    }
+    private static String context(Minecraft c){return ScopeIdentity.current(c);}
+    private static String layoutKey(Minecraft c, PreferenceStore store,String name){return store.scopeKey()+":"+name;}
     public static boolean global(){return data.global&&!unreadable;}
     public static Boolean local(Minecraft c){return data.contexts.get(context(c));}
     public static boolean layout(Minecraft c,PreferenceStore s,String name){

@@ -41,7 +41,7 @@ public final class SlotPlanner {
             ItemSpec item = target.getValue();
             int best = TypeSort.score(item,inventory.get(slot),slot), source = -1;
             for (int candidate = 0; candidate < inventory.size(); candidate++) {
-                if (candidate == slot || protectedSlots.contains(candidate) || (candidate>=37 && !targets.containsKey(candidate))) continue;
+                if (candidate == slot || inventory.get(candidate).incomplete() || inventory.get(slot).incomplete() || protectedSlots.contains(candidate) || (candidate>=37 && !targets.containsKey(candidate))) continue;
                 int score = TypeSort.score(item,inventory.get(candidate),slot);
                 var ownTarget=targets.get(candidate);
                 // A preferred destination is allowed to refill from a lower-priority saved location.

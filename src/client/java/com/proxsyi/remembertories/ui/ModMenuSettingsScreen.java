@@ -48,24 +48,28 @@ public final class ModMenuSettingsScreen extends Screen {
                 });
                 add("Type sorting: "+(TypeSort.enabled()?"ON":"OFF"),"Match compatible armor, weapons, tools and food when exact saved items are unavailable.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
                 add(p.visibleSort?"Visible sort: ON":"Visible sort: OFF","Open inventory, move the cursor between slots, swap without dropping, and close when done. Manual actions interrupt sorting.",1,1,()->{p.visibleSort=!p.visibleSort;refreshConfig();});
-                var delay=new DelayRangeFields(font,p);
+                var fields=new DelayRangeFields[1];
+                var delay=new DelayRangeFields(font,p,()->{
+                    if(fields[0]==null)return;
+                    int prevMin=p.delayMinMs(),prevMax=p.delayMaxMs();
+                    if(!fields[0].apply(p)){message="Enter valid min/max (0–10,000 ms).";return;}
+                    if(p.delayMinMs()==prevMin&&p.delayMaxMs()==prevMax){message="";return;}
+                    if(store.save()){message="Saved";sorter.reset();}
+                    else {p.setDelayRange(prevMin,prevMax);message="Could not save delay";}
+                });
+                fields[0]=delay;
                 int w=(panelWidth()-6)/2;
                 delay.min.setRectangle(w,20,left(),top()+84);
                 delay.max.setRectangle(w,20,left()+w+6,top()+84);
                 addRenderableWidget(delay.min);addRenderableWidget(delay.max);
-                button("Apply delay range","Minimum and maximum delay in ticks (2–40). Equal values mean a fixed delay.",left(),top()+108,panelWidth(),()->{
-                    if(!delay.apply(p)){message="Use 2–40 ticks; minimum must not exceed maximum.";return;}
-                    refreshConfig();
-                });
             }
             case DISPLAY->{
-                add(DisplaySettings.label(),"Show settings in both Mod Menu and the inventory, or Mod Menu only.",0,0,()->{DisplaySettings.toggle();rebuildWidgets();});
-                add(p.ghosts?"Ghosts: ON":"Ghosts: OFF","Show remembered items faintly behind the real inventory items.",0,1,()->{p.ghosts=!p.ghosts;refreshConfig();});
-                add("Hover hints: "+(HoverSettings.enabled()?"ON":"OFF"),"Show enlarged preferred-item icons when hovering a preferred slot.",1,0,()->{HoverSettings.toggle();rebuildWidgets();});
+                add(p.ghosts?"Ghosts: ON":"Ghosts: OFF","Show remembered items faintly behind the real inventory items.",0,0,()->{p.ghosts=!p.ghosts;refreshConfig();});
+                add("Hover hints: "+(HoverSettings.enabled()?"ON":"OFF"),"Show enlarged preferred-item icons when hovering a preferred slot.",0,1,()->{HoverSettings.toggle();rebuildWidgets();});
             }
             case PROFILES->{
                 add("Kit: "+(KitSelection.auto()?"Auto":KitSelection.selectedName()),"Return to automatic matching of the closest saved inventory.",0,0,()->{KitSelection.selectAuto();sorter.reset();rebuildWidgets();});
-                add(store.usingScope()?"World/server profile":"Global profile","Choose preferences shared everywhere or scoped to the current world or server.",0,1,()->{store.setScope(!store.usingScope());KitSelection.scope(store.scopeKey());sorter.reset();rebuildWidgets();}).active=store.hasContext();
+                add(store.scopeLabel(),"Local saves belong to this world or server. Global saves work everywhere.",0,1,()->{if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());sorter.reset();rebuildWidgets();}).active=store.hasContext();
                 add("Global drop: "+(DropPreferences.global()?"ON":"OFF"),"Opt in to automatically dropping items outside enabled saved inventories globally.",1,0,()->{
                     message=DropPreferences.setGlobal(!DropPreferences.global())?"Saved":"Could not save";sorter.reset();rebuildWidgets();
                 });
@@ -76,16 +80,16 @@ public final class ModMenuSettingsScreen extends Screen {
                 }).active=store.hasContext();
             }
         }
-        button("Done","Return to the previous screen.",left(),top()+(tab==Tab.SORTING?132:86),panelWidth(),this::onClose);
+        button("Done","Return to the previous screen.",left(),top()+(tab==Tab.SORTING?108:86),panelWidth(),this::onClose);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         super.extractRenderState(g,mx,my,delta);g.centeredText(font,title,width/2,Math.max(6,top()-17),0xFFFFFFFF);
         if(tab==Tab.SORTING&&store!=null&&sorter!=null){
             int w=(panelWidth()-6)/2;
-            g.centeredText(font,"Minimum delay (ticks)",left()+w/2,top()+73,0xFFDADADA);
-            g.centeredText(font,"Maximum delay (ticks)",left()+w+6+w/2,top()+73,0xFFDADADA);
+            g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+73,0xFFDADADA);
+            g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+73,0xFFDADADA);
         }
-        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+(tab==Tab.SORTING?156:112)),0xFFE7D09B);
+        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+(tab==Tab.SORTING?132:112)),0xFFE7D09B);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }

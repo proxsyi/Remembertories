@@ -32,6 +32,9 @@ public final class InventoryControls {
     private String feedback="";
     private int rowX,rowY, rowWidth;
     private boolean consumedClick;
+    private Boolean dragLock;
+    private final Set<Integer> dragVisited=new HashSet<>();
+    private double dragX,dragY;
     private int saveIndex=-1;
     private InventoryPreferences saveScope;
 
@@ -46,8 +49,9 @@ public final class InventoryControls {
         INSTANCES.put(screen,c);
         ScreenMouseEvents.allowMouseClick(screen).register((s,event)->!c.click(event));
         ScreenMouseEvents.allowMouseRelease(screen).register((s,event)->{
-            boolean consumed=c.consumedClick;c.consumedClick=false;return !consumed;
+            boolean consumed=c.consumedClick;c.consumedClick=false;c.dragLock=null;c.dragVisited.clear();return !consumed;
         });
+        ScreenMouseEvents.allowMouseDrag(screen).register((s,event,dx,dy)->!c.dragLocked(event));
         ScreenKeyboardEvents.allowKeyPress(screen).register((s,event)->{
             if(c.mode==Mode.SAVE){
                 if(event.key()==InputConstants.KEY_ESCAPE){c.cancelEdit();return false;}
@@ -63,13 +67,8 @@ public final class InventoryControls {
         });
         ScreenEvents.afterTick(screen).register(s->c.refresh());
         ScreenEvents.remove(screen).register(INSTANCES::remove);
-        if(ModMenuRequest.consume()){
-            expanded=true;
-            InventoryExtras.toggle(client,screen,controller,store,sorter);
-        }
         SlotPreferenceDisplay.attach(screen,store);
         PreferenceContextActions.attach(screen,store,sorter);
-        TopTabs.attach(client,screen,controller,store,sorter);
         TypeChoiceControls.attach(screen);
         SortNowKey.attach(screen,controller,sorter);
         c.refresh();
@@ -81,7 +80,7 @@ public final class InventoryControls {
         this.sorter=sorter;this.save=save;this.toggle=toggle;this.prev=prev;this.next=next;
         geometry=(ContainerScreenAccessor)screen;
         prefer=button("Prefer",()->beginPreference(screen));
-        lock=button("Lock",()->{PreviewMode.set(this.controller,false);mode=Mode.LOCK;selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
+        lock=button("Lock",()->{PreviewMode.set(this.controller,false);mode=Mode.LOCK;dragLock=null;dragVisited.clear();selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
         ButtonAccents.attach(screen,prefer,lock);
         manage=button("",()->{PreviewMode.set(controller,false);client.gui.setScreen(new ModMenuSettingsScreen(screen,store,sorter));});
         SettingsGlyph.attach(screen,manage);
@@ -95,7 +94,7 @@ public final class InventoryControls {
         save.setTooltip(Tooltip.create(Component.literal("Update the active saved profile. Use New Profile to make a separate one.")));
         toggle.setTooltip(Tooltip.create(Component.literal("Show or hide Remembertories controls")));
         prefer.setTooltip(Tooltip.create(Component.literal("Choose a slot, then up to four preferred items")));
-        lock.setTooltip(Tooltip.create(Component.literal("Click slots to lock or unlock them")));
+        lock.setTooltip(Tooltip.create(Component.literal("Click or drag across slots to lock or unlock them")));
         UiTips.set(prev,"Preview the previous saved inventory.");
         UiTips.set(next,"Preview the next saved inventory.");
         UiTips.set(accept,"Save your choices and return to the inventory.");
@@ -198,7 +197,6 @@ public final class InventoryControls {
         InventoryExtras.refresh(screen,expanded&&normal);
         PreviewOverlay.editing(screen,mode!=Mode.NORMAL);
         PreferenceContextActions.editing(screen,mode!=Mode.NORMAL);
-        TopTabs.show(screen,expanded&&normal&&DisplaySettings.inventory());
         TypeChoiceControls.show(screen,mode==Mode.PREFER,rowX,rowY,rowWidth-94,SlotPreferenceEditor.items(screen).size());
     }
     private void accept(){
@@ -211,7 +209,9 @@ public final class InventoryControls {
             if(saveIndex<0&&p.layouts.size()>=100){feedback="Profile limit reached";return;}
             int index=saveIndex<0?p.layouts.size():saveIndex;
             var old=saveIndex<0?null:p.layouts.get(index);
-            var saved=new InventoryPreferences.Layout(entered,InventoryView.remember(client.player),old==null||old.enabled());
+            var snapshot=InventoryView.remember(client.player);
+            if(snapshot.stream().anyMatch(ItemSpec::incomplete)){feedback="An item has unsupported or oversized data.";return;}
+            var saved=new InventoryPreferences.Layout(entered,snapshot,old==null||old.enabled());
             if(old==null)p.layouts.add(saved);else p.layouts.set(index,saved);
             if(!store.save()){
                 if(old==null)p.layouts.remove(index);else p.layouts.set(index,old);
@@ -247,13 +247,17 @@ public final class InventoryControls {
             if(event.button()!=0&&event.button()!=1)return false;
             var p=store.get();
             if(mode==Mode.LOCK){
-                if(!selected.remove(i))selected.add(i);
+                dragLock=!selected.contains(i);dragVisited.clear();
+                setDraggedLock(i);dragX=event.x();dragY=event.y();
+            }else if(event.button()==1&&(mode==Mode.PICK||mode==Mode.PREFER)&&PreferenceContextActions.removeSlot(screen,store,sorter,i)){
+                SlotPreferenceEditor.start(screen);selected.clear();mode=Mode.PICK;feedback="Preferred slot cleared";
             }else if(mode==Mode.PICK){
                 if(!p.lockedSlots.contains(i)){
                     SlotPreferenceEditor.select(screen,p,i);selected.clear();selected.add(i);mode=Mode.PREFER;
                 }else feedback="Unlock this slot first.";
             }else if(mode==Mode.PREFER){
                 var spec=InventoryView.spec(client.player,slot.getItem());
+                if(spec.incomplete()){feedback="Item data cannot be saved.";consumedClick=true;refresh();return true;}
                 if(!spec.empty()){
                     if(TypeChoiceControls.type(screen))spec=TypeSort.selector(spec);
                     if(spec==null||spec.empty())feedback="Choose food, armor or a weapon.";
@@ -263,6 +267,25 @@ public final class InventoryControls {
             consumedClick=true;refresh();return true;
         }
         return false;
+    }
+    private void setDraggedLock(int slot){
+        if(dragLock==null||!dragVisited.add(slot))return;
+        if(dragLock)selected.add(slot);else selected.remove(slot);
+    }
+    private boolean dragLocked(MouseButtonEvent event){
+        if(mode!=Mode.LOCK||dragLock==null||client.player==null||event.button()!=0)return false;
+        double endX=event.x(),endY=event.y(),dx=endX-dragX,dy=endY-dragY;
+        int steps=Math.max(1,Math.min(200,(int)Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/8)));
+        var slots=InventoryView.slots(client.player);
+        for(int n=1;n<=steps;n++){
+            double x=dragX+dx*n/steps,y=dragY+dy*n/steps;
+            for(int i=0;i<slots.length;i++){
+                var slot=slots[i];if(slot==null)continue;
+                int sx=geometry.remembertoriesLeft()+slot.x,sy=geometry.remembertoriesTop()+slot.y;
+                if(x>=sx&&x<sx+16&&y>=sy&&y<sy+16)setDraggedLock(i);
+            }
+        }
+        dragX=endX;dragY=endY;refresh();return true;
     }
     public static void draw(Screen screen,GuiGraphicsExtractor g) {
         var c=INSTANCES.get(screen);if(c==null||c.client.player==null)return;

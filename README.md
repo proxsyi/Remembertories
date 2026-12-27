@@ -2,48 +2,45 @@
 
 Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.
 
-**Default sort key: B** (rebind it in Minecraft Controls). Press it in or out of your inventory to sort. Background sorting is off by default for new installs.
+**Fabric 26.2 & 26.3 • Client-side • Sort key: B** (change it in Minecraft Controls).
+
+[Setup](#setup) · [Quick start](#how-to-use) · [Feature guides](#features)
 
 ## Setup
 
-Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
+Requires [Fabric Loader](https://fabricmc.net/use/) **0.20.1 or later** and [Fabric API](https://modrinth.com/mod/fabric-api).
 
 1. Download the version for Minecraft **26.2** or **26.3** from [GitHub Releases](https://github.com/proxsyi/Remembertories/releases).
 2. Place the JAR in your Minecraft `mods` folder.
 3. Open your inventory and use Remembertories' controls.
 
-[Mod Menu](https://modrinth.com/mod/modmenu) is supported but optional. The quick settings gear at the top left of your inventory opens the settings screen, even without Mod Menu.
+[Mod Menu](https://modrinth.com/mod/modmenu) is supported but optional. The gear in the top-left corner of the inventory opens the same settings screen, with or without Mod Menu.
 
 ## How to use
 
-Open your player inventory to access Remembertories.
+1. **Arrange:** Open your inventory (**E**) and put items where you want them.
+2. **Remember:** Click **+**, choose **New Profile**, name your kit, and click **Save**.
+3. **Sort:** Press **B** in or out of your inventory. Background sorting is off by default. Enable it under **Gear → Sorting** to sort as items are picked up or used.
 
-| Control | Action |
+Click **+** in the top left to show the Saves and Rules panels. **−** hides the panels, not the sorter.
+
+![Remembertories inventory controls, saved kits, and rules](docs/screenshots/inventory.png)
+
+| Inventory preview | Preferred and locked slots |
 | --- | --- |
-| **New Profile** | Arrange your items, choose New Profile, enter a name, then Save. |
-| **Save Profile** | Update the selected profile with your current inventory and name. |
-| **Prefer** | Select a destination slot, choose up to four items or item types in priority order, then click Done. Right-click a preferred slot to clear it. |
-| **Lock** | Select slots to lock or unlock, then click Done. Red slots cannot be moved into or out of by the sorter. |
-| **+ / −** | Expand or collapse the extra inventory panels. Core controls remain visible. |
-| **Saves** | Browse, rename, delete or reorder saved inventories, preview them, and enable sorting for each. |
-| **Kit** | Auto matches your closest saved kit. Select a kit manually in Saves; click the selected kit again to return to Auto. |
-| **‹ / ›** | Browse saved layouts in Saves, or cycle active kits with the manual inventory arrows. |
-| **Preview** | Show the saved layout without changing your actual items. Click Stop or an inventory slot to exit. |
-| **Rules** | Add, edit, prioritize or delete preferred-item rules and set item-presence conditions. |
-| **B** | Sort now, in or out of the inventory; rebind in Minecraft Controls. |
-| **Settings** | Open the gear or Mod Menu to adjust background sorting, delay range, visible sorting, profiles and display settings. |
-| **Scope** | Switch between global saves and the current world or server’s own saves. |
-
-Auto-drop is **off by default**. Enable it only when you want items outside your saved loadouts dropped.
-
-I've added support for modded items, but results may vary depending on the mod, especially mods that change inventory behavior. Remembertories uses normal inventory actions; server restrictions still apply.
+| ![Inventory preview](docs/screenshots/preview.png) | ![Preferred and locked slots](docs/screenshots/compact.png) |
 
 ## Features
+
+Click a feature to open its instructions. Every guide includes an actual in-game screenshot.
 
 <details>
 <summary><strong>Saved inventories & smart kit matching</strong></summary>
 
-Save multiple inventory layouts, name them, and arrange their priority. Auto selects the closest enabled kit to your current inventory; near ties follow your priority order. Select a kit manually whenever you want.
+- To create a saved inventory, arrange the items, click **New Profile**, enter a unique name, and confirm. Repeat for each kit. To update a saved kit, choose it and click **Save Profile**.
+- Open **Saves** using **+**. Use **‹ / ›** to find a saved inventory. Rename it in the name field and click **Save Profile** to update it.
+- Click **Sort ON / OFF** to include or exclude that kit from sorting. Use **↑ / ↓** to change its priority. Click **Delete** twice to remove a saved layout.
+- Click the **Kit** control to select the viewed kit. Click it again to return to **Auto**, which chooses your closest matching enabled inventory and uses priority to break close matches.
 
 ![Saved adventure kit and preferred rules](docs/screenshots/inventory.png)
 
@@ -52,27 +49,55 @@ Save multiple inventory layouts, name them, and arrange their priority. Auto sel
 <details>
 <summary><strong>Inventory previews</strong></summary>
 
-Preview any saved layout with gently pulsing, full-color item icons. Outside preview, faint icons show where remembered items belong without hiding your actual inventory.
+1. Open the inventory, click **+**, and select **Saves**.
+2. Use **‹ / ›** to find the saved inventory you want to view.
+3. Click **Preview**. The pulsing full-color icons show the saved layout, not your current items. No items are moved.
+4. Click **Stop** or any inventory slot to exit the preview.
+
+Outside preview, faint ghost icons show where remembered items belong. Toggle those in **Settings → Display → Ghosts**.
 
 ![Saved adventure layout preview](docs/screenshots/preview.png)
 
 </details>
 
 <details>
-<summary><strong>Preferred & locked slots</strong></summary>
+<summary><strong>Preferred slots & rules</strong></summary>
 
-Choose up to four preferred items or item categories for a slot. Add optional item-presence conditions, and lock slots to prevent automatic movement into or out of them. Manual changes take priority.
+1. Place the items you want to prefer in your inventory.
+2. Click **Prefer** below your inventory, then select a destination slot (for example, your offhand).
+3. Click up to four item stacks in the order you want them preferred. Use the item/type control to choose an exact item or a broad category.
+4. Click **Done**. Gold-highlighted slots are preferred; small icons show their accepted items. Hover the slot to see larger icons.
+5. Right-click the preferred slot to clear it, or right-click a specific item in the hover panel to remove that item.
 
-Collapse the extra panels to keep only the core inventory controls and manual kit arrows.
+**Conditional rules:** In Rules, choose **Always / If present / If absent**, enter a condition item ID (e.g. `minecraft:shield`), and click **✓**. Use **Add rule** and **↑ / ↓** to manage priorities.
 
-![Compact inventory with a gold preferred offhand and red locked hotbar slot](docs/screenshots/compact.png)
+![Saved adventure kit and preferred rules](docs/screenshots/inventory.png)
 
 </details>
 
 <details>
-<summary><strong>Automatic sorting</strong></summary>
+<summary><strong>Locked slots</strong></summary>
 
-Press B to sort. Enable background sorting to return items to their remembered slots as you collect or use them. Choose Instant, Delayed (editable minimum and maximum delay in game ticks), or Auto. Visible sorting opens your normal inventory, moves the cursor between slots, uses non-dropping swaps with the configured delay, and closes the inventory once complete. Move the mouse or press a key to interrupt it. Server restrictions still apply. Type sorting matches compatible food, weapons, tools and armor using material and enchantment ranking.
+1. Click **Lock** below your inventory.
+2. Click or drag across the slots you want to protect. Red-highlighted slots cannot be sorted into or out of.
+3. Click **Done** to save your choices.
+4. To unlock a slot, click **Lock**, click or drag across the red slots again, and press **Done**.
+
+Your manual inventory changes take priority over automatic sorting.
+
+![Gold preferred offhand and red locked hotbar slot](docs/screenshots/compact.png)
+
+</details>
+
+<details>
+<summary><strong>Automatic sorting & adjustable delay</strong></summary>
+
+- Press **B** to sort now, even with the inventory closed. Change the key under **Options → Controls → Key Binds → Inventory**.
+- With [Mod Menu](https://modrinth.com/mod/modmenu), open **Mods → Remembertories → Settings → Sorting**. Toggle **Background: ON / OFF** (off by default).
+- Click the sorting mode to cycle between **Instant**, **Delayed**, and **Auto** (instant with delayed fallback).
+- Enter the minimum and maximum delay in milliseconds (defaults: **20 ms–500 ms**). Valid edits apply automatically. Moves occur on Minecraft’s client ticks.
+- **Visible sort is on by default.** Press B to open your inventory, visibly swap items without dropping them, then close it. Turn off **Visible sort** in the Sorting tab to sort without opening the inventory.
+- Turn **Type sorting** on to match suitable armor, weapons, tools and food when an exact remembered item is unavailable.
 
 ![Sorting options in Mod Menu](docs/screenshots/mod-menu-sorting.png)
 
@@ -81,20 +106,28 @@ Press B to sort. Enable background sorting to return items to their remembered s
 <details>
 <summary><strong>Display settings</strong></summary>
 
-Choose whether settings appear in the inventory or only in Mod Menu. Toggle ghost items and preferred-slot hover hints.
+Open **Mods → Remembertories → Settings → Display**. Use the gear or Mod Menu. Toggle **Ghosts** for saved-slot backgrounds and **Hover hints** for enlarged preferred-item icons.
+
+The inventory gear works without Mod Menu. Click **+ / −** to show or hide the extra panels.
 
 ![Display options in Mod Menu](docs/screenshots/mod-menu-display.png)
 
 </details>
 
 <details>
-<summary><strong>Profiles & auto-drop</strong></summary>
+<summary><strong>World/server profiles & auto-drop</strong></summary>
 
-Use global saves or separate saved profiles for each world or server. New scopes start with no saved profiles. Optionally enable auto-drop for items outside your enabled saved inventories. Auto-drop is off by default.
+- Open **Settings → Profiles & Drop** while in a world or server. Click **Global saves / Local saves** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. New local saves begin empty.
+- **Global drop** enables dropping items outside your saved inventories everywhere. **World drop** overrides or inherits that choice for the current world/server.
+- For a single kit, open **Saves**, select that kit with **‹ / ›**, and toggle **Drop OFF / ON**.
+
+**Auto-drop is off by default.** Enable it only when you want unwanted items physically dropped on the ground.
 
 ![Profile and auto-drop settings in Mod Menu](docs/screenshots/mod-menu-profiles.png)
 
 </details>
+
+Modded items and server-provided custom item data are remembered with their native icons when the required mod or resource pack is loaded. Results may vary with mods that change inventory behavior. Remembertories uses normal inventory actions; server restrictions still apply.
 
 ## License
 
