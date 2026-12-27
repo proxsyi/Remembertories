@@ -151,7 +151,6 @@ final class InventoryExtras {
         });
         button(DropPreferences.layout(client,store,l.name())?"Auto-drop: ON":"Auto-drop: OFF",0,114,100,()->{
             boolean on=DropPreferences.layout(client,store,l.name());
-            if(!on&&!authorize("drop-layout","Again to drop extras"))return;
             message=DropPreferences.setLayout(client,store,l.name(),!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
         });
     }
@@ -203,13 +202,12 @@ final class InventoryExtras {
             var right=INSTANCES.get(screen);if(right!=null&&right.opened)right.rebuild();
         }).active=store.hasContext();
         button("Global drop: "+(DropPreferences.global()?"ON":"OFF"),0,136,100,()->{
-            boolean on=DropPreferences.global();if(!on&&!authorize("drop-global","Again to drop extras"))return;
+            boolean on=DropPreferences.global();
             message=DropPreferences.setGlobal(!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
         });
         Boolean local=DropPreferences.local(client);
         button("World drop: "+(local==null?"inherit":local?"ON":"OFF"),0,158,100,()->{
             Boolean next=local==null?Boolean.TRUE:local?Boolean.FALSE:null;
-            if(Boolean.TRUE.equals(next)&&!authorize("drop-world","Again to drop extras"))return;
             message=DropPreferences.setLocal(client,next)?"Saved":"Save failed";sorter.invalidate();rebuild();
         }).active=store.hasContext();
         SlotPreferenceDisplay.setting(screen,widgets,positions);
