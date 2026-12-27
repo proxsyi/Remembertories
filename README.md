@@ -30,7 +30,8 @@ Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://mod
 | **‹ / ›** | Browse saved layouts; preview icons gently pulse. |
 | **Prefer** | Choose a slot, then up to four preferred items. |
 | **Lock** | Toggle slots that sorting must leave untouched. |
-| **Settings** | Manage layouts, rules, sorting speed, profiles, auto-drop and hover hints. |
+| **Saves / Rules** | Manage remembered layouts, priority, and conditional preferred-item rules. |
+| **Settings** | Adjust sorting speed, profiles, auto-drop and hover hints. |
 | **+ / −** | Show or hide the additional controls. |
 
 Remembertories uses normal inventory actions. Server restrictions still apply. Modded items are matched using registry IDs and item data; compatibility can vary with mods that change the inventory itself.
