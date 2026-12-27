@@ -1,0 +1,52 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+group = 'com.proxsyi'
+version = mod_version
+def target = providers.gradleProperty('minecraft_version').get()
+def apiVersions = ['26.2':'0.161.2+26.2', '26.3':'0.169.0+26.3']
+if (!apiVersions.containsKey(target)) throw new GradleException("Unsupported Minecraft target: ${target}")
+layout.buildDirectory = layout.projectDirectory.dir("build/${target}")
+base.archivesName = "remembertories-${target}"
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        remembertories {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${target}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${apiVersions[target]}"
+}
+processResources {
+    inputs.property 'version', version
+    inputs.property 'minecraft', target
+    filesMatching('fabric.mod.json') { expand(version: version, minecraft: target) }
+}
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach { options.release = 25 }
+sourceSets {
+    plannerChecks {
+        compileClasspath += sourceSets.client.output
+        runtimeClasspath += sourceSets.client.output
+    }
+}
+tasks.register('verifyPlanner', JavaExec) {
+    dependsOn plannerChecksClasses
+    classpath = sourceSets.plannerChecks.runtimeClasspath
+    mainClass = 'com.proxsyi.remembertories.model.PlannerChecks'
+}
+check.dependsOn verifyPlanner
+
+tasks.named('runClient', JavaExec) {
+    if (project.hasProperty('enhancedReload')) jvmArgs '-XX:+AllowEnhancedClassRedefinition'
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}

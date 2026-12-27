@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "remembertories",
+  "version": "${version}",
+  "name": "Remembertories",
+  "description": "Remember inventory layouts and preferred slots with client-side sorting.",
+  "authors": ["proxsyi"],
+  "environment": "client",
+  "entrypoints": {"client": ["com.proxsyi.remembertories.RemembertoriesClient"]},
+  "mixins": ["remembertories.client.mixins.json"],
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": "${minecraft}", "java": ">=25", "fabric-api": "*"}
+}

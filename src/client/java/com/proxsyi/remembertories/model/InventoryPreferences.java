@@ -1,0 +1,60 @@
+package com.proxsyi.remembertories.model;
+
+import java.util.*;
+
+public final class InventoryPreferences {
+    public static final int OFFHAND = 36;
+    public static final int SLOT_COUNT = 37;
+    public enum Mode { AUTO, INSTANT, DELAYED }
+    public enum Condition { ALWAYS, PRESENT, ABSENT }
+
+    public record Layout(String name, List<ItemSpec> slots, boolean enabled) {
+        public Layout {
+            name = Objects.requireNonNull(name).trim();
+            if (name.isEmpty() || name.length() > 64 || slots.size() != SLOT_COUNT)
+                throw new IllegalArgumentException("Invalid layout");
+            slots = List.copyOf(slots);
+        }
+    }
+
+    public record Rule(ItemSpec item, Condition condition, String trigger, List<Integer> slots) {
+        public Rule {
+            Objects.requireNonNull(item);
+            Objects.requireNonNull(condition);
+            Objects.requireNonNull(trigger);
+            Objects.requireNonNull(slots);
+            if (item.empty() || (condition != Condition.ALWAYS && trigger.isBlank()) ||
+                    slots.isEmpty() || slots.stream().anyMatch(i -> i < 0 || i >= SLOT_COUNT)
+                    || new HashSet<>(slots).size() != slots.size())
+                throw new IllegalArgumentException("Invalid preferred-slot rule");
+            slots = List.copyOf(slots);
+        }
+
+        public boolean applies(List<String> inventory) {
+            return switch (condition) {
+                case ALWAYS -> true;
+                case PRESENT -> inventory.contains(trigger);
+                case ABSENT -> !inventory.contains(trigger);
+            };
+        }
+    }
+
+    public boolean enabled = true;
+    public boolean ghosts = true;
+    public Mode mode = Mode.AUTO;
+    public int delayTicks = 5;
+    public List<Layout> layouts = new ArrayList<>();
+    public List<Rule> rules = new ArrayList<>();
+    public Set<Integer> lockedSlots = new HashSet<>();
+
+    public void normalize() {
+        if (mode == null) mode = Mode.AUTO;
+        delayTicks = Math.clamp(delayTicks, 2, 40);
+        if (layouts == null) layouts = new ArrayList<>();
+        if (rules == null) rules = new ArrayList<>();
+        if (lockedSlots == null) lockedSlots = new HashSet<>();
+        layouts = new ArrayList<>(layouts.stream().filter(Objects::nonNull).limit(100).toList());
+        rules = new ArrayList<>(rules.stream().filter(Objects::nonNull).limit(100).toList());
+        lockedSlots.removeIf(i -> i == null || i < 0 || i >= SLOT_COUNT);
+    }
+}
