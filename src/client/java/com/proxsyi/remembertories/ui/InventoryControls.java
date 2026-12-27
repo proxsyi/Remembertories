@@ -115,9 +115,11 @@ public final class InventoryControls {
         }
         rowWidth=Math.min(176,screen.width);
         rowX=Math.clamp(left,0,Math.max(0,screen.width-rowWidth));
-        rowY=Math.clamp(top+bottom+13,0,Math.max(0,screen.height-20));
+        boolean multiple=store.get().layouts.size()>1;
+        int reserve=multiple?42:20;
+        rowY=Math.clamp(top+bottom+13,0,Math.max(0,screen.height-reserve));
         int x=rowX,y=rowY;
-        boolean normal=expanded&&mode==Mode.NORMAL, editing=expanded&&mode!=Mode.NORMAL;
+        boolean normal=mode==Mode.NORMAL, editing=mode!=Mode.NORMAL;
         place(save,x+60,y,56,normal);
         save.setMessage(Component.literal("Save"));
         place(prefer,x,y,56,normal);
@@ -125,9 +127,10 @@ public final class InventoryControls {
         place(manage,0,0,0,false);
         place(toggle,4,4,20,true);
         toggle.setMessage(Component.literal(expanded?"−":"+"));
-        boolean arrows=expanded&&mode==Mode.NORMAL&&store.get().layouts.size()>1;
-        place(prev,Math.max(0,left-22),top+Math.max(0,bottom-48),20,arrows);
-        place(next,Math.min(Math.max(0,screen.width-20),right+2),top+Math.max(0,bottom-48),20,arrows);
+        boolean arrows=normal&&multiple;
+        int arrowCenter=x+88,arrowY=y+22;
+        place(prev,arrowCenter-22,arrowY,20,arrows);
+        place(next,arrowCenter+2,arrowY,20,arrows);
         place(name,x,y,rowWidth-94,editing&&mode==Mode.SAVE);
         place(accept,x+rowWidth-92,y,42,editing);
         place(cancel,x+rowWidth-48,y,48,editing);
@@ -135,9 +138,9 @@ public final class InventoryControls {
         cancel.setMessage(Component.literal("Cancel"));
         accept.active=editing && (mode==Mode.SAVE || mode==Mode.LOCK || (mode==Mode.PREFER&&SlotPreferenceEditor.slot(screen)>=0));
         if(store.unavailable()){save.active=false;prefer.active=false;lock.active=false;accept.active=false;}
-        InventoryExtras.refresh(screen,normal);
+        InventoryExtras.refresh(screen,expanded&&normal);
         PreviewOverlay.editing(screen,mode!=Mode.NORMAL);
-        TopTabs.show(screen,normal);
+        TopTabs.show(screen,expanded&&normal);
     }
     private void accept(){
         if(store.unavailable()||client.player==null)return;
@@ -156,7 +159,7 @@ public final class InventoryControls {
         sorter.invalidate();mode=Mode.NORMAL;selected.clear();screen.clearFocus();refresh();
     }
     private boolean click(MouseButtonEvent event){
-        if(!expanded || mode==Mode.NORMAL || mode==Mode.SAVE || client.player==null ||
+        if(mode==Mode.NORMAL || mode==Mode.SAVE || client.player==null ||
             !client.player.inventoryMenu.getCarried().isEmpty())return false;
         int left=geometry.remembertoriesLeft(),top=geometry.remembertoriesTop();
         for(int i=0;i<InventoryPreferences.SLOT_COUNT;i++){
@@ -214,7 +217,7 @@ public final class InventoryControls {
             }
         }
         InventoryExtras.draw(screen,g);
-        if(!expanded||mode==Mode.NORMAL)return;
+        if(mode==Mode.NORMAL)return;
         String hint=switch(mode){
             case SAVE->"Name this inventory";
             case PICK->"1 / 2   Choose a slot";
