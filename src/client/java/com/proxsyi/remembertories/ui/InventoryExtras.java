@@ -34,10 +34,15 @@ final class InventoryExtras {
     static void attach(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
         INSTANCES.put(screen,new InventoryExtras(client,screen,controller,store,sorter));
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.remove(screen).register(INSTANCES::remove);
+        var left=new InventoryExtras(client,screen,controller,store,sorter);
+        left.page=Page.SETTINGS;left.opened=true;
+        PersistentSettings.attach(screen,left);left.rebuild();
+        var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;right.rebuild();
     }
     static void toggle(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
         var e=INSTANCES.get(screen);if(e==null)return;
         Page target=Page.values()[TopTabs.take(screen)];
+        if(target==Page.SETTINGS)return;
         if(e.opened&&e.page==target&&InventoryTabClose.close(screen))return;
         e.page=target;e.opened=true;e.confirm="";e.message="";e.rebuild();
     }
@@ -46,9 +51,16 @@ final class InventoryExtras {
         e.visible=e.opened&&controlsVisible;
         for(var b:e.widgets)b.visible=e.visible;
         if(e.visible)e.place();
+        var left=PersistentSettings.get(screen);
+        if(left!=null){
+            left.visible=controlsVisible;
+            for(var b:left.widgets)b.visible=controlsVisible;
+            if(left.visible)left.place();
+        }
     }
     static void draw(Screen screen,GuiGraphicsExtractor graphics){
         var e=INSTANCES.get(screen);if(e!=null&&e.visible)e.render(graphics);
+        var left=PersistentSettings.get(screen);if(left!=null&&left.visible)left.render(graphics);
     }
     private void geometry(){
         var g=(ContainerScreenAccessor)screen;
@@ -57,7 +69,7 @@ final class InventoryExtras {
         boolean rightSide=page!=Page.SETTINGS;
         w=Math.min(180,Math.max(62,rightSide?rightRoom:leftRoom));
         x=rightSide?right+5:Math.max(2,left-w-5);
-        y=Math.max(4,g.remembertoriesTop());
+        y=Math.max(4,g.remembertoriesTop()+(rightSide?24:0));
         h=Math.min(196,screen.height-y-3);
     }
     private void place(){
@@ -106,7 +118,7 @@ final class InventoryExtras {
         InventoryTabs.add(screen,widgets,positions,page.ordinal(),()->{
             page=Page.values()[(page.ordinal()+1)%3];confirm="";message="";rebuild();
         });
-        InventoryTabClose.set(screen,()->{opened=false;rebuild();});
+        if(page!=Page.SETTINGS)InventoryTabClose.set(screen,()->{opened=false;rebuild();});
         switch(page){case LAYOUTS->layouts();case RULES->rules();case SETTINGS->settings();}
         place();
     }
@@ -188,6 +200,7 @@ final class InventoryExtras {
         button(p.ghosts?"Ghosts: ON":"Ghosts: OFF",0,92,100,()->{p.ghosts=!p.ghosts;changed();});
         button(store.usingScope()?"World/server profile":"Global profile",0,114,100,()->{
             store.setScope(!store.usingScope());controller.preview(-1);sorter.reset();rebuild();
+            var right=INSTANCES.get(screen);if(right!=null&&right.opened)right.rebuild();
         }).active=store.hasContext();
         button("Global drop: "+(DropPreferences.global()?"ON":"OFF"),0,136,100,()->{
             boolean on=DropPreferences.global();if(!on&&!authorize("drop-global","Again to drop extras"))return;

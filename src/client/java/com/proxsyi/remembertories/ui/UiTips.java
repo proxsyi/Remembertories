@@ -6,9 +6,9 @@ import java.time.Duration;
 final class UiTips {
     static void set(AbstractWidget widget,String text){
         widget.setTooltip(Tooltip.create(Component.literal(text)));
-        widget.setTooltipDelay(Duration.ofSeconds(1));
+        widget.setTooltipDelay(Duration.ZERO);
     }
-    static void delay(AbstractWidget widget){widget.setTooltipDelay(Duration.ofSeconds(1));}
+    static void delay(AbstractWidget widget){widget.setTooltipDelay(Duration.ZERO);}
     static void settings(Button b,String label){
         String text=switch(label){
             case "‹"->"Previous saved entry.";

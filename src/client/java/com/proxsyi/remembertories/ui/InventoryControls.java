@@ -61,6 +61,7 @@ public final class InventoryControls {
         geometry=(ContainerScreenAccessor)screen;
         prefer=button("Prefer",()->{mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;SlotPreferenceEditor.start(this.screen);feedback="";refresh();});
         lock=button("Lock",()->{mode=Mode.LOCK;selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
+        ButtonAccents.attach(screen,prefer,lock);
         manage=button("",()->InventoryExtras.toggle(client,screen,controller,store,sorter));
         SettingsGlyph.attach(screen,manage);
         manage.setTooltip(Tooltip.create(Component.literal("Open or close Remembertories settings")));
@@ -117,11 +118,11 @@ public final class InventoryControls {
         rowY=Math.clamp(top+bottom+13,0,Math.max(0,screen.height-20));
         int x=rowX,y=rowY;
         boolean normal=expanded&&mode==Mode.NORMAL, editing=expanded&&mode!=Mode.NORMAL;
-        place(save,x,y,56,normal);
+        place(save,x+60,y,56,normal);
         save.setMessage(Component.literal("Save"));
-        place(prefer,x+60,y,56,normal);
+        place(prefer,x,y,56,normal);
         place(lock,x+120,y,56,normal);
-        place(manage,Math.min(screen.width-20,right+4),Math.max(0,top),20,normal);
+        place(manage,0,0,0,false);
         place(toggle,4,4,20,true);
         toggle.setMessage(Component.literal(expanded?"−":"+"));
         boolean arrows=expanded&&mode==Mode.NORMAL&&store.get().layouts.size()>1;

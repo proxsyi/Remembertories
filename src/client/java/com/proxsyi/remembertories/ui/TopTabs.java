@@ -31,13 +31,12 @@ final class TopTabs {
         var buttons=BUTTONS.get(s);if(buttons==null)return;
         var geo=(com.proxsyi.remembertories.mixin.ContainerScreenAccessor)s;
         int right=geo.remembertoriesLeft()+geo.remembertoriesWidth();
-        int gearX=Math.min(s.width-20,right+4);
-        int start=gearX+22,available=s.width-start-2;
-        int width=Math.max(18,Math.min(50,(available-2)/2));
+        int start=right+4,available=s.width-start-4;
+        int width=Math.max(18,Math.min(72,(available-4)/2));
         int y=geo.remembertoriesTop();
-        if(available<40){start=Math.max(2,s.width-102);width=50;y+=22;}
+        if(available<40){start=Math.max(2,s.width-104);width=50;y+=22;}
         for(int i=0;i<buttons.size();i++){
-            var b=buttons.get(i);b.setRectangle(width,20,start+i*(width+2),Math.max(0,y));b.visible=visible;
+            var b=buttons.get(i);b.setRectangle(width,20,start+i*(width+4),Math.max(0,y));b.visible=visible;
         }
     }
 }
