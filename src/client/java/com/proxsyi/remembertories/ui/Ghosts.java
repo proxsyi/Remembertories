@@ -44,7 +44,7 @@ public final class Ghosts {
         if (occupied) graphics.pose().scale(0.56f, 0.56f);
         graphics.fakeItem(stack, 0, 0);
         // Match the familiar vanilla ghost-recipe look, rather than rendering a real stack.
-        graphics.fill(0, 0, 16, 16, 0x8C7A7A7A);
+        graphics.fill(0, 0, 16, 16, PreviewPulse.mask());
         graphics.pose().popMatrix();
     }
 }

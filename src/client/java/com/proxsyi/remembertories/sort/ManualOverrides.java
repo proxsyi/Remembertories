@@ -96,7 +96,7 @@ final class ManualOverrides {
         if(s.quietTicks>0)s.quietTicks--;
         s.last=now;
         boolean result=s.changed;s.changed=false;
-        return result;
+        return result || s.pendingTicks>0;
     }
     static void ownAction(BackgroundSorter sorter,LocalPlayer player){
         var s=state(sorter);s.last=snapshot(player);s.quietTicks=3;

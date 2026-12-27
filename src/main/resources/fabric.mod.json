@@ -4,9 +4,39 @@
   "version": "${version}",
   "name": "Remembertories",
   "description": "Remember inventory layouts and preferred slots with client-side sorting.",
-  "authors": ["proxsyi"],
+  "authors": [
+    {
+      "name": "@proxsyi",
+      "contact": {
+        "homepage": "https://github.com/proxsyi"
+      }
+    }
+  ],
   "environment": "client",
-  "entrypoints": {"client": ["com.proxsyi.remembertories.RemembertoriesClient"]},
-  "mixins": ["remembertories.client.mixins.json"],
-  "depends": {"fabricloader": ">=0.20.1", "minecraft": "${minecraft}", "java": ">=25", "fabric-api": "*"}
+  "entrypoints": {
+    "client": [
+      "com.proxsyi.remembertories.RemembertoriesClient"
+    ],
+    "modmenu": [
+      "com.proxsyi.remembertories.compat.RemembertoriesModMenu"
+    ]
+  },
+  "mixins": [
+    "remembertories.client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "${minecraft}",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "contact": {
+    "homepage": "https://github.com/proxsyi/Remembertories",
+    "sources": "https://github.com/proxsyi/Remembertories",
+    "issues": "https://github.com/proxsyi/Remembertories/issues"
+  },
+  "suggests": {
+    "modmenu": "*"
+  },
+  "icon": "assets/remembertories/icon.png"
 }

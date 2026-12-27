@@ -17,7 +17,12 @@ loom {
         }
     }
 }
+repositories {
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+def modMenuVersions = ['26.2':'20.0.5', '26.3':'21.0.2']
 dependencies {
+    compileOnly "maven.modrinth:modmenu:${modMenuVersions[target]}"
     minecraft "com.mojang:minecraft:${target}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${apiVersions[target]}"

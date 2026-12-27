@@ -45,6 +45,11 @@ public final class InventoryControls {
         });
         ScreenEvents.afterTick(screen).register(s->c.refresh());
         ScreenEvents.remove(screen).register(INSTANCES::remove);
+        if(ModMenuRequest.consume()){
+            expanded=true;
+            InventoryExtras.toggle(client,screen,controller,store,sorter);
+        }
+        SlotPreferenceDisplay.attach(screen,store);
         c.refresh();
     }
     private InventoryControls(Minecraft client, Screen screen, RemembertoriesClient controller,
@@ -53,20 +58,25 @@ public final class InventoryControls {
         this.client=client;this.screen=screen;this.controller=controller;this.store=store;
         this.sorter=sorter;this.save=save;this.toggle=toggle;this.prev=prev;this.next=next;
         geometry=(ContainerScreenAccessor)screen;
-        prefer=button("Prefer",()->{mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;feedback="";refresh();});
-        lock=button("Lock",()->{mode=Mode.LOCK;feedback="";refresh();});
+        prefer=button("Prefer",()->{mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;SlotPreferenceEditor.start(this.screen);feedback="";refresh();});
+        lock=button("Lock",()->{mode=Mode.LOCK;selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
         manage=button("⚙",()->InventoryExtras.toggle(client,screen,controller,store,sorter));
         manage.setTooltip(Tooltip.create(Component.literal("Manage layouts, priority, conditions and settings")));
         accept=button("✓",this::accept);
-        cancel=button("×",()->{mode=Mode.NORMAL;selected.clear();feedback="";screen.clearFocus();refresh();});
+        cancel=button("×",()->{mode=Mode.NORMAL;selected.clear();SlotPreferenceEditor.start(this.screen);feedback="";screen.clearFocus();refresh();});
         name=new EditBox(client.font,0,0,100,20,Component.literal("Inventory name"));
         name.setMaxLength(64);
         Screens.getWidgets(screen).add(name);
         InventoryExtras.attach(client,screen,controller,store,sorter);
         save.setTooltip(Tooltip.create(Component.literal("Save the current inventory layout")));
         toggle.setTooltip(Tooltip.create(Component.literal("Show or hide Remembertories controls")));
-        prefer.setTooltip(Tooltip.create(Component.literal("Choose an item, then click preferred inventory slots")));
+        prefer.setTooltip(Tooltip.create(Component.literal("Choose a slot, then up to four preferred items")));
         lock.setTooltip(Tooltip.create(Component.literal("Click slots to lock or unlock them")));
+        UiTips.set(prev,"Preview the previous saved inventory.");
+        UiTips.set(next,"Preview the next saved inventory.");
+        UiTips.set(accept,"Save your choices and return to the inventory.");
+        UiTips.set(cancel,"Discard these changes.");
+        for(var button:List.of(save,toggle,prefer,lock,manage))UiTips.delay(button);
     }
     private Button button(String text,Runnable action){
         var b=Button.builder(Component.literal(text),x->action.run()).bounds(0,0,20,20).build();
@@ -83,7 +93,7 @@ public final class InventoryControls {
     }
     public static void toggle(Minecraft client,Screen screen,RemembertoriesClient controller){
         var c=INSTANCES.get(screen);if(c==null)return;
-        expanded=!expanded;c.mode=Mode.NORMAL;c.selected.clear();c.feedback="";screen.clearFocus();c.refresh();
+        expanded=!expanded;c.mode=Mode.NORMAL;c.selected.clear();SlotPreferenceEditor.start(screen);c.feedback="";screen.clearFocus();c.refresh();
     }
     private boolean hasName(String name){
         for(var l:store.get().layouts)if(l.name().equalsIgnoreCase(name))return true;
@@ -102,25 +112,28 @@ public final class InventoryControls {
         }
         rowWidth=Math.min(176,screen.width);
         rowX=Math.clamp(left,0,Math.max(0,screen.width-rowWidth));
-        rowY=Math.clamp(top+bottom+5,0,Math.max(0,screen.height-20));
+        rowY=Math.clamp(top+bottom+13,0,Math.max(0,screen.height-20));
         int x=rowX,y=rowY;
         boolean normal=expanded&&mode==Mode.NORMAL, editing=expanded&&mode!=Mode.NORMAL;
-        place(save,x,y,43,normal);
+        place(save,x,y,56,normal);
         save.setMessage(Component.literal("Save"));
-        place(prefer,x+45,y,47,normal);
-        place(lock,x+94,y,37,normal);
-        place(manage,x+133,y,20,normal);
-        place(toggle,4,4,21,true);
+        place(prefer,x+60,y,56,normal);
+        place(lock,x+120,y,56,normal);
+        place(manage,Math.min(screen.width-20,right+4),Math.max(0,top),20,normal);
+        place(toggle,4,4,20,true);
         toggle.setMessage(Component.literal(expanded?"−":"+"));
         boolean arrows=expanded&&mode==Mode.NORMAL&&store.get().layouts.size()>1;
         place(prev,Math.max(0,left-22),top+Math.max(0,bottom-48),20,arrows);
         place(next,Math.min(Math.max(0,screen.width-20),right+2),top+Math.max(0,bottom-48),20,arrows);
-        place(name,x,y,rowWidth-69,editing&&mode==Mode.SAVE);
-        place(accept,x+rowWidth-67,y,22,editing);
-        place(cancel,x+rowWidth-43,y,20,editing);
-        accept.active=editing && (mode==Mode.SAVE || mode==Mode.LOCK || (mode==Mode.PREFER&&!selected.isEmpty()));
+        place(name,x,y,rowWidth-94,editing&&mode==Mode.SAVE);
+        place(accept,x+rowWidth-92,y,42,editing);
+        place(cancel,x+rowWidth-48,y,48,editing);
+        accept.setMessage(Component.literal(mode==Mode.SAVE?"Save":"Done"));
+        cancel.setMessage(Component.literal("Cancel"));
+        accept.active=editing && (mode==Mode.SAVE || mode==Mode.LOCK || (mode==Mode.PREFER&&SlotPreferenceEditor.slot(screen)>=0));
         if(store.unavailable()){save.active=false;prefer.active=false;lock.active=false;accept.active=false;}
         InventoryExtras.refresh(screen,normal);
+        PreviewOverlay.editing(screen,mode!=Mode.NORMAL);
     }
     private void accept(){
         if(store.unavailable()||client.player==null)return;
@@ -131,8 +144,9 @@ public final class InventoryControls {
             p.layouts.add(new InventoryPreferences.Layout(entered,InventoryView.remember(client.player),true));
             controller.preview(p.layouts.size()-1);
         }else if(mode==Mode.PREFER){
-            if(chosen.empty()||selected.isEmpty()||p.rules.size()>=100)return;
-            p.rules.add(0,new InventoryPreferences.Rule(chosen,InventoryPreferences.Condition.ALWAYS,"",List.copyOf(selected)));
+            if(!SlotPreferenceEditor.apply(screen,p)){feedback="Rule limit reached";return;}
+        }else if(mode==Mode.LOCK){
+            p.lockedSlots=new HashSet<>(selected);
         }
         feedback=store.save()?"Saved":"Could not save";
         sorter.invalidate();mode=Mode.NORMAL;selected.clear();screen.clearFocus();refresh();
@@ -148,22 +162,15 @@ public final class InventoryControls {
             if(event.button()!=0&&event.button()!=1)return false;
             var p=store.get();
             if(mode==Mode.LOCK){
-                if(!p.lockedSlots.remove(i))p.lockedSlots.add(i);
-                store.save();sorter.invalidate();
+                if(!selected.remove(i))selected.add(i);
             }else if(mode==Mode.PICK){
-                var spec=InventoryView.spec(client.player,slot.getItem());
-                if(!spec.empty()){chosen=spec;mode=Mode.PREFER;}
+                if(!p.lockedSlots.contains(i)){
+                    SlotPreferenceEditor.select(screen,p,i);selected.clear();selected.add(i);mode=Mode.PREFER;
+                }else feedback="Unlock this slot first.";
             }else if(mode==Mode.PREFER){
-                if(event.button()==1){
-                    // Remove this target from existing rules, retaining every other target.
-                    var updated=new ArrayList<InventoryPreferences.Rule>();
-                    for(var rule:p.rules){
-                        var slots=new ArrayList<>(rule.slots());slots.remove(Integer.valueOf(i));
-                        if(!slots.isEmpty())updated.add(new InventoryPreferences.Rule(rule.item(),rule.condition(),rule.trigger(),slots));
-                    }
-                    p.rules=updated;selected.remove(i);store.save();sorter.invalidate();
-                }else if(!p.lockedSlots.contains(i)){
-                    if(!selected.remove(i))selected.add(i);
+                var spec=InventoryView.spec(client.player,slot.getItem());
+                if(!spec.empty()){
+                    feedback=SlotPreferenceEditor.toggle(screen,spec)?"":"Maximum four preferred items.";
                 }
             }
             consumedClick=true;refresh();return true;
@@ -179,40 +186,58 @@ public final class InventoryControls {
         int left=geometry.remembertoriesLeft(),top=geometry.remembertoriesTop();
         var ids=InventoryView.ids(client.player);
         Set<Integer> preferred=new HashSet<>();
-        for(var rule:p.rules)preferred.addAll(rule.slots());
+        for(var rule:p.rules){
+            if(mode==Mode.PREFER&&rule.condition()==InventoryPreferences.Condition.ALWAYS&&rule.slots().contains(SlotPreferenceEditor.slot(screen)))continue;
+            preferred.addAll(rule.slots());
+        }
         for(int i=0;i<InventoryPreferences.SLOT_COUNT;i++){
             var slot=InventoryView.slot(client.player,i);
             if(slot==null)continue;
             int x=left+slot.x,y=top+slot.y;
-            boolean locked=p.lockedSlots.contains(i);
-            if(locked||preferred.contains(i)||selected.contains(i)){
-                int color=selected.contains(i)?0xFFFFE99B:locked?0xFFFF5555:0xFFFFC74D;
-                int shadow=selected.contains(i)?0xFFAD8134:locked?0xFF8B2323:0xFF99651B;
-                int tint=selected.contains(i)?0x28FFE99B:locked?0x33FF2020:0x36FFC74D;
+            boolean locked=mode==Mode.LOCK?selected.contains(i):p.lockedSlots.contains(i);
+            boolean draftPreferred=mode==Mode.PREFER&&selected.contains(i);
+            if(locked||preferred.contains(i)||draftPreferred){
+                int color=locked?0xFFFF5555:draftPreferred?0xFFFFE99B:0xFFFFC74D;
+                int shadow=locked?0xFF8B2323:draftPreferred?0xFFAD8134:0xFF99651B;
+                int tint=locked?0x33FF2020:draftPreferred?0x28FFE99B:0x36FFC74D;
                 g.fill(x,y,x+16,y+16,tint);
                 // Pixel-beveled frame uses Minecraft's familiar slot shading.
                 g.fill(x-1,y-1,x+17,y,color);g.fill(x-1,y,x,y+16,color);
                 g.fill(x-1,y+16,x+17,y+17,shadow);g.fill(x+16,y,x+17,y+16,shadow);
                 g.fill(x,y,x+3,y+1,color);g.fill(x,y,x+1,y+3,color);
                 g.fill(x+13,y+15,x+16,y+16,shadow);g.fill(x+15,y+13,x+16,y+16,shadow);
-                if(selected.contains(i))g.text(client.font,String.valueOf(new ArrayList<>(selected).indexOf(i)+1),x+1,y+1,color,true);
+                if(draftPreferred)g.text(client.font,"→",x+1,y+1,color,true);
             }
         }
         InventoryExtras.draw(screen,g);
         if(!expanded||mode==Mode.NORMAL)return;
         String hint=switch(mode){
-            case SAVE->feedback;
-            case PICK->"Click the item to prioritize";
-            case PREFER->"Click preferred slots in order • right click removes";
-            case LOCK->"Click slots to lock / unlock";
+            case SAVE->"Name this inventory";
+            case PICK->"1 / 2   Choose a slot";
+            case PREFER->"2 / 2   Choose preferred items";
+            case LOCK->"Lock / unlock slots";
+            default->"";
+        };
+        String detail=switch(mode){
+            case SAVE->feedback.isEmpty()?"Save remembers what is currently equipped.":feedback;
+            case PICK->feedback.isEmpty()?"Click the destination inventory slot.":feedback;
+            case PREFER->feedback.isEmpty()?"Click up to four items in priority order. Click again to remove.":feedback;
+            case LOCK->"Click a slot to toggle. Red means locked.";
             default->"";
         };
         if(!hint.isEmpty()){
-            int x=Math.max(0,(screen.width-client.font.width(hint))/2);
-            int y=Math.max(0,top-12);
-            g.fill(x-2,y-2,x+client.font.width(hint)+2,y+10,0xC0101010);
-            g.text(client.font,hint,x,y,0xFFFFFFFF,true);
+            int hintX=Math.max(2,(screen.width-client.font.width(hint))/2);
+            int detailX=Math.max(2,(screen.width-client.font.width(detail))/2);
+            int hintY=Math.max(25,top-25);
+            if(hintY+20>top)hintY=Math.max(0,top-22);
+            g.fill(Math.min(hintX,detailX)-3,hintY-2,Math.max(hintX+client.font.width(hint),detailX+client.font.width(detail))+3,hintY+21,0xD0101010);
+            g.text(client.font,hint,hintX,hintY,0xFFFFFFFF,true);
+            g.text(client.font,detail,detailX,hintY+11,0xFFD6D6D6,true);
         }
-        if(mode==Mode.PREFER && !chosen.empty())Ghosts.draw(g,chosen,rowX+3,rowY+2,false);
+        if(mode==Mode.PREFER){
+            g.text(client.font,SlotPreferenceEditor.items(screen).size()+"/4 items",rowX+3,rowY+6,0xFFFFD56A,true);
+        } else if(mode==Mode.LOCK){
+            g.text(client.font,selected.size()+" locked",rowX+3,rowY+6,0xFFFF7777,true);
+        }
     }
 }

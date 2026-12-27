@@ -19,23 +19,24 @@ public final class RemembertoriesClient implements ClientModInitializer {
     private int preview = -1; // Combined view, then each saved layout in priority order.
 
     public void cycle(int delta) {
-        int count = store.get().layouts.size() + 1;
-        preview = Math.floorMod(preview + 1 + delta, count) - 1;
+        int count = store.get().layouts.size();
+        if(count>0){preview=Math.floorMod(Math.max(0,preview)+delta,count);PreviewMode.set(this,true);}
     }
 
-    public void preview(int index){ preview=index; }
+    public void preview(int index){ preview=index; PreviewMode.set(this,index>=0); }
 
     public String previewTitle() {
         var layouts = store.get().layouts;
-        if (preview >= layouts.size() || layouts.size() <= 1) preview = -1;
-        return preview == -1 ? "Combined layout" : layouts.get(preview).name();
+        if (preview >= layouts.size()) preview = -1;
+        if(preview<0&&!layouts.isEmpty())preview=0;
+        return preview == -1 ? "" : layouts.get(preview).name();
     }
 
     @Override
     public void onInitializeClient() {
         store.load();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (store.updateContext(client)) { preview=-1; sorter.reset(); }
+            if (store.updateContext(client)) { preview=-1; PreviewMode.set(this,false); sorter.reset(); }
             sorter.tick(client);
         });
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -67,13 +68,15 @@ public final class RemembertoriesClient implements ClientModInitializer {
             }
 
             InventoryControls.attach(client,screen,this,store,sorter,firstIndex);
-            ScreenEvents.afterExtract(screen).register((current, graphics, mouseX, mouseY, delta) -> {
-                InventoryControls.draw(current,graphics);
-                if (!store.get().ghosts || client.player == null) return;
+            InventoryRendering.attach(screen);
+            PreviewOverlay.attach(screen);
+            ScreenEvents.afterBackground(screen).register((current, graphics, mouseX, mouseY, delta) -> {
+                if (client.player == null) { PreviewOverlay.clear(current); return; }
                 String title = previewTitle();
+                if ((!store.get().ghosts && !PreviewMode.active(this)) || preview<0) { PreviewOverlay.clear(current); return; }
                 Map<Integer,ItemSpec> layout;
                 if (preview < 0) {
-                    layout = SlotPlanner.targets(store.get(), InventoryView.ids(client.player));
+                    layout = Map.of();
                 } else {
                     layout = new LinkedHashMap<>();
                     var remembered = store.get().layouts.get(preview);
@@ -81,15 +84,15 @@ public final class RemembertoriesClient implements ClientModInitializer {
                         if (!remembered.slots().get(i).empty()) layout.put(i, remembered.slots().get(i));
                 }
                 int actualLeft = geometry.remembertoriesLeft(), actualTop = geometry.remembertoriesTop();
-                if(preview>=0) graphics.centeredText(client.font, title, actualLeft + geometry.remembertoriesWidth()/2,
-                        actualTop + 74, 0xFFFFFFFF);
+                if(PreviewMode.active(this)) PreviewOverlay.update(current,actualLeft,actualTop,geometry.remembertoriesWidth(),title,layout,client.player);
+                else PreviewOverlay.clear(current);
                 var ids = InventoryView.ids(client.player);
                 for (var entry : layout.entrySet()) {
                     var slot = InventoryView.slot(client.player, entry.getKey());
-                    if (slot == null || ids.get(entry.getKey()).equals(entry.getValue().id())) continue;
-                    Ghosts.draw(graphics, entry.getValue(), actualLeft + slot.x, actualTop + slot.y,
-                            !slot.getItem().isEmpty());
+                    if (slot == null) continue;
+                    PreviewPulse.draw(graphics, entry.getValue(), actualLeft + slot.x, actualTop + slot.y,PreviewMode.active(this));
                 }
+                graphics.nextStratum();
             });
         });
     }

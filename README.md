@@ -1,17 +1,42 @@
 # Remembertories
 
-Client-side Fabric inventory layouts for Minecraft 26.2 and 26.3.
+Remember your inventory layouts and let your items find their way back to the right slots. Built for Minecraft Fabric, entirely client-side.
 
-- Open your inventory. **+ / −** at top-left shows or hides controls.
-- **Save** remembers the current layout. Arrows cycle previews when several exist.
-- **Prefer**: click an item, then its preferred slots in order; confirm. Gold marks preferred slots.
-- **Lock**: click slots to protect them. Red marks locked slots.
-- **⚙**: cycle Layouts, Rules, and Settings without leaving the inventory.
-- Sorting uses normal inventory actions, respects manual changes, and falls back to delay only after repeated rejected moves.
-- Auto-drop is off by default. Enable only if you want unsaved items thrown out; locked and manually placed items are exempt.
+## Features
 
-## Development
+- **Saved inventories** — Save multiple layouts, arrange their priority, and preview them with ghost item icons.
+- **Automatic sorting** — Items return to remembered slots as you collect them. Choose instant or delayed sorting.
+- **Preferred slots** — Choose a slot, then up to four preferred items in priority order. Hover the slot to see a larger preview. Optional item-presence conditions.
+- **Locked slots** — Protect any slot from automatic moves, even temporary swaps.
+- **Manual control** — Your own inventory changes take priority over automatic sorting.
+- **Auto-drop** — Optionally drop items outside enabled saved inventories. Off by default.
+- **Profiles** — Use global preferences or separate settings for each world or server.
 
-Java 25, Fabric Loom. Build with `./gradlew -Pminecraft_version=26.2 build` or `./gradlew -Pminecraft_version=26.3 build`.
+## Setup
 
-Local configuration only. No server dependency. Test release builds in a disposable world.
+Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
+
+1. Download the version for Minecraft **26.2** or **26.3**.
+2. Place the JAR in your Minecraft `mods` folder.
+3. Open your inventory and use Remembertories' controls.
+
+[Mod Menu](https://modrinth.com/mod/modmenu) is supported but optional.
+
+## How to use
+
+| Control | Action |
+| --- | --- |
+| **Save** | Remember your current inventory. |
+| **‹ / ›** | Browse saved layouts; preview icons gently pulse. |
+| **Prefer** | Choose a slot, then up to four preferred items. |
+| **Lock** | Toggle slots that sorting must leave untouched. |
+| **Settings** | Manage layouts, rules, sorting speed, profiles, auto-drop and hover hints. |
+| **+ / −** | Show or hide the additional controls. |
+
+Remembertories uses normal inventory actions. Server restrictions still apply. Modded items are matched using registry IDs and item data; compatibility can vary with mods that change the inventory itself.
+
+## Credits
+
+Created by [@proxsyi](https://github.com/proxsyi).
+
+[Source code](https://github.com/proxsyi/Remembertories)
