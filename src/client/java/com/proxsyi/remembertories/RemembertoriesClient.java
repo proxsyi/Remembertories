@@ -69,11 +69,13 @@ public final class RemembertoriesClient implements ClientModInitializer {
 
             InventoryControls.attach(client,screen,this,store,sorter,firstIndex);
             InventoryRendering.attach(screen);
+            EmptySlotGhosts.attach(screen);
             PreviewOverlay.attach(screen);
+            PreviewInput.attach(screen,this);
             ScreenEvents.afterBackground(screen).register((current, graphics, mouseX, mouseY, delta) -> {
-                if (client.player == null) { PreviewOverlay.clear(current); return; }
+                if (client.player == null) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
                 String title = previewTitle();
-                if ((!store.get().ghosts && !PreviewMode.active(this)) || preview<0) { PreviewOverlay.clear(current); return; }
+                if ((!store.get().ghosts && !PreviewMode.active(this)) || preview<0) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
                 Map<Integer,ItemSpec> layout;
                 if (preview < 0) {
                     layout = Map.of();
@@ -86,10 +88,11 @@ public final class RemembertoriesClient implements ClientModInitializer {
                 int actualLeft = geometry.remembertoriesLeft(), actualTop = geometry.remembertoriesTop();
                 if(PreviewMode.active(this)) PreviewOverlay.update(current,actualLeft,actualTop,geometry.remembertoriesWidth(),title,layout,client.player);
                 else PreviewOverlay.clear(current);
-                var ids = InventoryView.ids(client.player);
+                EmptySlotGhosts.update(current,layout,PreviewMode.active(this));
+                if(PreviewMode.active(this))return;
                 for (var entry : layout.entrySet()) {
                     var slot = InventoryView.slot(client.player, entry.getKey());
-                    if (slot == null) continue;
+                    if (slot == null || (slot.getItem().isEmpty()&&slot.getNoItemIcon()!=null)) continue;
                     PreviewPulse.draw(graphics, entry.getValue(), actualLeft + slot.x, actualTop + slot.y,PreviewMode.active(this));
                 }
                 graphics.nextStratum();

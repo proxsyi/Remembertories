@@ -59,8 +59,8 @@ public final class InventoryControls {
         this.client=client;this.screen=screen;this.controller=controller;this.store=store;
         this.sorter=sorter;this.save=save;this.toggle=toggle;this.prev=prev;this.next=next;
         geometry=(ContainerScreenAccessor)screen;
-        prefer=button("Prefer",()->{mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;SlotPreferenceEditor.start(this.screen);feedback="";refresh();});
-        lock=button("Lock",()->{mode=Mode.LOCK;selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
+        prefer=button("Prefer",()->{PreviewMode.set(this.controller,false);mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;SlotPreferenceEditor.start(this.screen);feedback="";refresh();});
+        lock=button("Lock",()->{PreviewMode.set(this.controller,false);mode=Mode.LOCK;selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
         ButtonAccents.attach(screen,prefer,lock);
         manage=button("",()->InventoryExtras.toggle(client,screen,controller,store,sorter));
         SettingsGlyph.attach(screen,manage);
@@ -87,7 +87,7 @@ public final class InventoryControls {
     }
     public static void save(Minecraft client,Screen screen,RemembertoriesClient controller){
         var c=INSTANCES.get(screen);if(c==null)return;
-        c.mode=Mode.SAVE;c.feedback="";
+        PreviewMode.set(controller,false);c.mode=Mode.SAVE;c.feedback="";
         int candidate=c.store.get().layouts.size()+1;
         String suggested="Inventory "+candidate;
         while(c.hasName(suggested))suggested="Inventory "+(++candidate);

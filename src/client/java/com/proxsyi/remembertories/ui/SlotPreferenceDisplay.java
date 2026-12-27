@@ -46,7 +46,7 @@ final class SlotPreferenceDisplay {
         });
     }
     private static void render(Screen screen,PreferenceStore store,GuiGraphicsExtractor g,int mx,int my){
-        var player=Minecraft.getInstance().player;if(player==null)return;
+        var player=Minecraft.getInstance().player;if(player==null||EmptySlotGhosts.preview(screen))return;
         var geo=(ContainerScreenAccessor)screen;
         int left=geo.remembertoriesLeft(),top=geo.remembertoriesTop(),draftSlot=SlotPreferenceEditor.slot(screen);
         var bySlot=new LinkedHashMap<Integer,List<ItemSpec>>();
