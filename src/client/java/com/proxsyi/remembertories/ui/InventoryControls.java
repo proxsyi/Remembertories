@@ -121,7 +121,7 @@ public final class InventoryControls {
         rowWidth=Math.min(176,screen.width);
         rowX=Math.clamp(left,0,Math.max(0,screen.width-rowWidth));
         boolean multiple=store.get().layouts.size()>1;
-        int reserve=multiple?42:20;
+        int reserve=multiple&&!KitSelection.auto()?42:20;
         rowY=Math.clamp(top+bottom+13,0,Math.max(0,screen.height-reserve));
         int x=rowX,y=rowY;
         boolean normal=mode==Mode.NORMAL, editing=mode!=Mode.NORMAL;
@@ -132,7 +132,7 @@ public final class InventoryControls {
         place(manage,0,0,0,false);
         place(toggle,4,4,20,true);
         toggle.setMessage(Component.literal(expanded?"−":"+"));
-        boolean arrows=normal&&multiple;
+        boolean arrows=normal&&multiple&&!KitSelection.auto();
         int arrowCenter=x+88,arrowY=y+22;
         place(prev,arrowCenter-22,arrowY,20,arrows);
         place(next,arrowCenter+2,arrowY,20,arrows);
