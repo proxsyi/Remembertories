@@ -14,6 +14,28 @@ Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://mod
 
 [Mod Menu](https://modrinth.com/mod/modmenu) is supported but optional. Settings appear there by default when installed; you can enable them in the inventory from the Display tab. Without Mod Menu, settings remain accessible in your inventory.
 
+## How to use
+
+Open your player inventory to access Remembertories.
+
+| Control | Action |
+| --- | --- |
+| **Save** | Arrange your items, click Save, enter a name, then confirm. |
+| **Prefer** | Select a destination slot, choose up to four items or item types in priority order, then click Done. Right-click a preferred slot to clear it. |
+| **Lock** | Select slots to lock or unlock, then click Done. Red slots cannot be moved into or out of by the sorter. |
+| **+ / −** | Expand or collapse the Saves, Rules and optional Settings panels. Core controls remain visible. |
+| **Saves** | Browse, rename, delete or reorder saved inventories, preview them, and enable sorting for each. |
+| **Kit** | Auto matches your closest saved kit. Select a kit manually in Saves; click the selected kit again to return to Auto. |
+| **‹ / ›** | Browse saved layouts in Saves, or cycle active kits with the manual inventory arrows. |
+| **Preview** | Show the saved layout without changing your actual items. Click Stop or an inventory slot to exit. |
+| **Rules** | Add, edit, prioritize or delete preferred-item rules and set item-presence conditions. |
+| **B** | Sort now, in or out of the inventory; rebind in Minecraft Controls. |
+| **Settings** | Open Mod Menu to adjust sorting speed, profiles, type sorting, display settings and auto-drop. |
+
+Auto-drop is **off by default**. Enable it only when you want items outside your saved loadouts dropped.
+
+I've added support for modded items, but results may vary depending on the mod, especially mods that change inventory behavior. Remembertories uses normal inventory actions; server restrictions still apply.
+
 ## Features
 
 <details>
@@ -71,21 +93,6 @@ Use global preferences or separate settings for each world or server. Optionally
 ![Profile and auto-drop settings in Mod Menu](docs/screenshots/mod-menu-profiles.png)
 
 </details>
-
-## How to use
-
-| Control | Action |
-| --- | --- |
-| **Save** | Remember your current inventory. |
-| **‹ / ›** | Cycle saved layouts in manual kit mode. Use Preview to see full-color, gently pulsing saved items. |
-| **B** | Sort now, in or out of the inventory. Rebind in Minecraft Controls. |
-| **Prefer** | Choose a slot, then up to four preferred items. |
-| **Lock** | Toggle slots that sorting must leave untouched. |
-| **Saves / Rules** | Manage remembered layouts, priority, and conditional preferred-item rules. |
-| **Settings** | Adjust sorting speed, profiles, auto-drop, type sorting and hover hints in the inventory or Mod Menu. |
-| **+ / −** | Show or hide the extra settings and layout panels; core controls remain visible. |
-
-Remembertories uses normal inventory actions. Server restrictions still apply. Modded items are matched using registry IDs and item data; compatibility can vary with mods that change the inventory itself.
 
 ## License
 
