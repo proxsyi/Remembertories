@@ -7,6 +7,7 @@ import java.util.*;
 
 final class InventoryTabs {
     static void add(Screen screen,List<AbstractWidget> widgets,List<int[]> positions,int current,Runnable cycle){
+        if(screen.width>0)return;
         var geometry=(com.proxsyi.remembertories.mixin.ContainerScreenAccessor)screen;
         int space=screen.width-geometry.remembertoriesLeft()-geometry.remembertoriesWidth()-28;
         String[] labels=space<138?new String[]{"Set.","Saves","Rules"}:new String[]{"Settings","Saves","Rules"};

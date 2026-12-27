@@ -33,9 +33,13 @@ final class InventoryExtras {
     }
     static void attach(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
         INSTANCES.put(screen,new InventoryExtras(client,screen,controller,store,sorter));
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.remove(screen).register(INSTANCES::remove);
     }
     static void toggle(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
-        var e=INSTANCES.get(screen);if(e==null)return;if(e.opened&&InventoryTabClose.close(screen))return;e.opened=!e.opened;e.confirm="";e.message="";e.rebuild();
+        var e=INSTANCES.get(screen);if(e==null)return;
+        Page target=Page.values()[TopTabs.take(screen)];
+        if(e.opened&&e.page==target&&InventoryTabClose.close(screen))return;
+        e.page=target;e.opened=true;e.confirm="";e.message="";e.rebuild();
     }
     static void refresh(Screen screen,boolean controlsVisible){
         var e=INSTANCES.get(screen);if(e==null)return;
@@ -50,10 +54,10 @@ final class InventoryExtras {
         var g=(ContainerScreenAccessor)screen;
         int left=g.remembertoriesLeft(), right=left+g.remembertoriesWidth();
         int leftRoom=Math.max(0,left-10),rightRoom=Math.max(0,screen.width-right-10);
-        boolean rightSide=page!=Page.SETTINGS;
+        boolean rightSide=true;
         w=Math.min(180,Math.max(62,rightSide?rightRoom:leftRoom));
         x=rightSide?right+5:Math.max(2,left-w-5);
-        y=Math.max(4,Math.min(g.remembertoriesTop(),Math.max(4,screen.height-222)));
+        y=Math.max(4,g.remembertoriesTop());
         h=Math.min(196,screen.height-y-3);
     }
     private void place(){
@@ -73,7 +77,8 @@ final class InventoryExtras {
             if(b instanceof Button && b.getMessage().getString().length()==1 && "‹›↑↓✓×−+".contains(b.getMessage().getString())){
                 bx+=Math.max(0,(bw-20)/2);bw=20;
             }
-            b.setRectangle(bw,20,bx,y+p[1]);b.visible=visible;
+            double scale=Math.min(1.0,Math.max(.70,(screen.height-y-3)/176.0));
+            b.setRectangle(bw,Math.max(14,(int)Math.floor(20*scale)),bx,y+Math.max(0,(int)((p[1]-26)*scale)));b.visible=visible;
         }
     }
     private void addWidget(AbstractWidget b,int col,int row,int width,int height){

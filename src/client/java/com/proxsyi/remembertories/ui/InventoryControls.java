@@ -50,6 +50,7 @@ public final class InventoryControls {
             InventoryExtras.toggle(client,screen,controller,store,sorter);
         }
         SlotPreferenceDisplay.attach(screen,store);
+        TopTabs.attach(client,screen,controller,store,sorter);
         c.refresh();
     }
     private InventoryControls(Minecraft client, Screen screen, RemembertoriesClient controller,
@@ -134,6 +135,7 @@ public final class InventoryControls {
         if(store.unavailable()){save.active=false;prefer.active=false;lock.active=false;accept.active=false;}
         InventoryExtras.refresh(screen,normal);
         PreviewOverlay.editing(screen,mode!=Mode.NORMAL);
+        TopTabs.show(screen,normal);
     }
     private void accept(){
         if(store.unavailable()||client.player==null)return;
