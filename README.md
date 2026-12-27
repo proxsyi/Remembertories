@@ -2,11 +2,13 @@
 
 Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.
 
-**Default sort key: B** (rebind it in Minecraft Controls). Press it in or out of your inventory to sort immediately.
+**Fabric 26.2 & 26.3 • Client-side • Sort key: B** (change it in Minecraft Controls).
+
+[Setup](#setup) · [Quick start](#how-to-use) · [Feature guides](#features)
 
 ## Setup
 
-Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
+Requires [Fabric Loader](https://fabricmc.net/use/) **0.20.1 or later** and [Fabric API](https://modrinth.com/mod/fabric-api).
 
 1. Download the version for Minecraft **26.2** or **26.3** from [GitHub Releases](https://github.com/proxsyi/Remembertories/releases).
 2. Place the JAR in your Minecraft `mods` folder.
@@ -16,15 +18,21 @@ Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://mod
 
 ## How to use
 
-1. Open your inventory (**E**) and arrange your items the way you want them.
-2. Click **Save** below the inventory, enter a unique name, then click **Save** again.
-3. Close your inventory. Press **B** to sort, or leave automatic sorting enabled to sort as you pick up or use items.
+1. **Arrange:** Open your inventory (**E**) and put items where you want them.
+2. **Remember:** Click **Save**, name your kit, and click **Save** again.
+3. **Sort:** Press **B** in or out of your inventory. Leave automatic sorting enabled to sort as you pick up or use items.
 
-Click **+** in the top-left corner to show the Saves and Rules panels. **−** hides the panels, not the sorter.
+Click **+** in the top left to show the Saves and Rules panels. **−** hides the panels, not the sorter.
+
+![Remembertories inventory controls, saved kits, and rules](docs/screenshots/inventory.png)
+
+| Inventory preview | Preferred and locked slots |
+| --- | --- |
+| ![Inventory preview](docs/screenshots/preview.png) | ![Preferred and locked slots](docs/screenshots/compact.png) |
 
 ## Features
 
-Expand any feature below for step-by-step instructions.
+Click a feature to open its instructions. Every guide includes an actual in-game screenshot.
 
 <details>
 <summary><strong>Saved inventories & smart kit matching</strong></summary>
@@ -61,7 +69,7 @@ Outside preview, faint ghost icons show where remembered items belong. Toggle th
 4. Click **Done**. Gold-highlighted slots are preferred; small icons show their accepted items. Hover the slot to see larger icons.
 5. Right-click the preferred slot to clear it, or right-click a specific item in the hover panel to remove that item.
 
-To add a conditional rule, open **Rules**, browse with the arrows, and use **Always / If present / If absent**. Enter a condition item's registry ID (such as `minecraft:shield`) and click **✓**. Use **Add rule** to create another rule, and **↑ / ↓** to reorder priorities.
+**Conditional rules:** In Rules, choose **Always / If present / If absent**, enter a condition item ID (e.g. `minecraft:shield`), and click **✓**. Use **Add rule** and **↑ / ↓** to manage priorities.
 
 ![Saved adventure kit and preferred rules](docs/screenshots/inventory.png)
 
