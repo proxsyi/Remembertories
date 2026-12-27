@@ -30,6 +30,12 @@ public final class SlotPlanner {
     public static Optional<Swap> next(InventoryPreferences preferences, List<ItemSpec> inventory) {
         var targets = AvailableTargets.resolve(preferences, inventory);
         Set<Integer> protectedSlots = new HashSet<>(preferences.lockedSlots);
+        Set<Integer> preferredSlots=new HashSet<>();
+        var ids=inventory.stream().map(ItemSpec::id).toList();
+        for(var rule:preferences.rules)if(rule.applies(ids))for(int slot:rule.slots()){
+            var selected=targets.get(slot);
+            if(selected!=null&&selected.equals(rule.item()))preferredSlots.add(slot);
+        }
         for (var target : targets.entrySet()) {
             int slot = target.getKey();
             ItemSpec item = target.getValue();
@@ -38,7 +44,8 @@ public final class SlotPlanner {
                 if (candidate == slot || protectedSlots.contains(candidate) || (candidate>=37 && !targets.containsKey(candidate))) continue;
                 int score = TypeSort.score(item,inventory.get(candidate),slot);
                 var ownTarget=targets.get(candidate);
-                if (ownTarget!=null && TypeSort.score(ownTarget,inventory.get(candidate),candidate)>=score && score>0) continue;
+                // A preferred destination is allowed to refill from a lower-priority saved location.
+                if (!preferredSlots.contains(slot) && ownTarget!=null && TypeSort.score(ownTarget,inventory.get(candidate),candidate)>=score && score>0) continue;
                 if (candidate>=37 && !inventory.get(slot).empty() && TypeSort.score(inventory.get(candidate),inventory.get(slot),candidate)==0) continue;
                 if (score > best || (score == best && source >= 0 &&
                         targets.containsKey(source) && !targets.containsKey(candidate))) {

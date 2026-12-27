@@ -27,5 +27,19 @@ public final class PlannerChecks {
         p.rules.add(new InventoryPreferences.Rule(food,InventoryPreferences.Condition.PRESENT,closest.id(),List.of(InventoryPreferences.OFFHAND,0)));
         p.lockedSlots.add(0);inv.set(20,food);
         expect(SlotPlanner.next(p,inv).orElseThrow().equals(new SlotPlanner.Swap(20,InventoryPreferences.OFFHAND)),"conditional offhand preference wins and never moves locked slot");
+        // A consumed totem, depleted food, or broken weapon must refill from a saved backup.
+        var consumable=item("example:totem","example:rescue","");
+        var refills=new InventoryPreferences();
+        var saved=blank();saved.set(15,consumable);saved.set(16,food);saved.set(17,best);
+        refills.layouts.add(new InventoryPreferences.Layout("Backups",saved,true));
+        refills.rules.add(new InventoryPreferences.Rule(consumable,InventoryPreferences.Condition.ALWAYS,"",List.of(InventoryPreferences.OFFHAND)));
+        refills.rules.add(new InventoryPreferences.Rule(food,InventoryPreferences.Condition.ALWAYS,"",List.of(1)));
+        refills.rules.add(new InventoryPreferences.Rule(best,InventoryPreferences.Condition.ALWAYS,"",List.of(2)));
+        var used=blank();used.set(15,consumable);used.set(16,food);used.set(17,best);
+        if(!SlotPlanner.next(refills,used).orElseThrow().equals(new SlotPlanner.Swap(15,InventoryPreferences.OFFHAND)))throw new AssertionError("consumed offhand must refill from correctly saved backup");
+        used.set(InventoryPreferences.OFFHAND,consumable);used.set(15,ItemSpec.EMPTY);
+        if(!SlotPlanner.next(refills,used).orElseThrow().equals(new SlotPlanner.Swap(16,1)))throw new AssertionError("depleted food must refill from saved backup");
+        used.set(1,food);used.set(16,ItemSpec.EMPTY);
+        if(!SlotPlanner.next(refills,used).orElseThrow().equals(new SlotPlanner.Swap(17,2)))throw new AssertionError("broken equipment must refill from saved backup");
     }
 }
