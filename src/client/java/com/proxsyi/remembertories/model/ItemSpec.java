@@ -29,7 +29,8 @@ public record ItemSpec(String id, String encoded, Map<String,String> components,
         // material tiers and mod namespaces. Neither alone authorizes arbitrary substitutions.
         String a = tail(id), b = tail(candidate.id);
         if (a.length()<3 || !a.equals(b)) return 0;
-        long shared = tags.stream().filter(candidate.tags::contains).count();
+        long shared = 0;
+        for (String tag : tags) if (!tag.startsWith("remembertories:") && candidate.tags.contains(tag)) shared++;
         if (shared==0) return 0;
         return 1_000 + (int)Math.min(500,shared*20) + Math.max(0,similarity);
     }

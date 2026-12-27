@@ -19,6 +19,10 @@ public final class PlannerChecks {
         expect(SlotPlanner.next(p,inv).orElseThrow().equals(new SlotPlanner.Swap(11,0)),"exact data match wins over substitute or different enchantments");
         inv.set(10,ItemSpec.EMPTY);inv.set(11,ItemSpec.EMPTY);inv.set(0,ItemSpec.EMPTY);inv.set(12,closest);
         expect(SlotPlanner.next(p,inv).orElseThrow().equals(new SlotPlanner.Swap(12,0)),"same family substitute uses mod namespace and tag");
+        var tiered=new ItemSpec("example:diamond_sword","",Map.of(),List.of("remembertories:type/weapons","remembertories:quality/enchant/3"));
+        var tieredBetter=new ItemSpec("example:netherite_sword","",Map.of(),List.of("remembertories:type/weapons","remembertories:quality/enchant/9"));
+        var selector=TypeSort.selector("weapons");
+        if(TypeSort.score(selector,tieredBetter,0)<=TypeSort.score(selector,tiered,0)||TypeSort.score(tiered,tiered,0)<=TypeSort.score(tiered,tieredBetter,0))throw new AssertionError("tier fallback must rank equipment without overriding exact saved item");
         var food=item("example:fruit","example:food","");
         p.rules.add(new InventoryPreferences.Rule(food,InventoryPreferences.Condition.PRESENT,closest.id(),List.of(InventoryPreferences.OFFHAND,0)));
         p.lockedSlots.add(0);inv.set(20,food);

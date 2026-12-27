@@ -1,6 +1,7 @@
 package com.proxsyi.remembertories.compat;
 
-import com.proxsyi.remembertories.ui.ModMenuRequest;
+import com.proxsyi.remembertories.ui.ModMenuAccess;
+import com.proxsyi.remembertories.ui.ModMenuSettingsScreen;
 import com.terraformersmc.modmenu.api.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -11,14 +12,7 @@ import net.minecraft.network.chat.Component;
 
 public final class RemembertoriesModMenu implements ModMenuApi {
     @Override public ConfigScreenFactory<?> getModConfigScreenFactory(){
-        return parent->{
-            var client=Minecraft.getInstance();
-            if(client.player!=null&&client.level!=null){
-                ModMenuRequest.open();
-                return new InventoryScreen(client.player);
-            }
-            return new InventoryNotice(parent);
-        };
+        return parent->new ModMenuSettingsScreen(parent,ModMenuAccess.store(),ModMenuAccess.sorter());
     }
     private static final class InventoryNotice extends Screen {
         private final Screen parent;

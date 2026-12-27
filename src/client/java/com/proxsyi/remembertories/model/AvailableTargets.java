@@ -11,14 +11,19 @@ final class AvailableTargets {
                 if(p.lockedSlots.contains(slot)||result.containsKey(slot))continue;
                 boolean available=false;
                 for(int source=0;source<inventory.size();source++){
-                    if(!p.lockedSlots.contains(source)&&rule.item().match(inventory.get(source))>0){available=true;break;}
+                    if(!p.lockedSlots.contains(source)&&TypeSort.score(rule.item(),inventory.get(source),slot)>0){available=true;break;}
                 }
                 if(available)result.put(slot,rule.item());
             }
         }
-        for(var layout:p.layouts){
-            if(!layout.enabled())continue;
-            for(int i=0;i<InventoryPreferences.SLOT_COUNT;i++){
+        int selected=KitSelection.selected(p,inventory);
+        if(selected>=0){
+            var layout=p.layouts.get(selected);
+            for(int i=37;i<Math.min(layout.slots().size(),inventory.size());i++){
+                var item=layout.slots().get(i);
+                if(!item.empty()&&!p.lockedSlots.contains(i))result.putIfAbsent(i,item);
+            }
+            for(int i=0;i<Math.min(37,layout.slots().size());i++){
                 var item=layout.slots().get(i);
                 if(!item.empty()&&!p.lockedSlots.contains(i))result.putIfAbsent(i,item);
             }

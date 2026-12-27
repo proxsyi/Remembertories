@@ -35,7 +35,7 @@ final class InventoryExtras {
         INSTANCES.put(screen,new InventoryExtras(client,screen,controller,store,sorter));
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.remove(screen).register(INSTANCES::remove);
         var left=new InventoryExtras(client,screen,controller,store,sorter);
-        left.page=Page.SETTINGS;left.opened=true;
+        left.page=DisplaySettings.inventory()?Page.SETTINGS:Page.RULES;left.opened=true;
         PersistentSettings.attach(screen,left);left.rebuild();
         var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;SelectedTabState.set(screen,0);right.rebuild();
     }
@@ -53,6 +53,9 @@ final class InventoryExtras {
         if(e.visible)e.place();
         var left=PersistentSettings.get(screen);
         if(left!=null){
+            Page target=DisplaySettings.inventory()?Page.SETTINGS:Page.RULES;
+            if(left.page!=target){left.page=target;left.rebuild();}
+            if(!DisplaySettings.inventory()&&e.page!=Page.LAYOUTS){e.page=Page.LAYOUTS;e.opened=true;e.rebuild();}
             left.visible=controlsVisible;
             for(var b:left.widgets)b.visible=controlsVisible;
             if(left.visible)left.place();
@@ -66,7 +69,7 @@ final class InventoryExtras {
         var g=(ContainerScreenAccessor)screen;
         int left=g.remembertoriesLeft(), right=left+g.remembertoriesWidth();
         int leftRoom=Math.max(0,left-10),rightRoom=Math.max(0,screen.width-right-10);
-        boolean rightSide=page!=Page.SETTINGS;
+        boolean rightSide=PersistentSettings.get(screen)!=this;
         w=Math.min(180,Math.max(62,rightSide?rightRoom:leftRoom));
         x=rightSide?right+5:Math.max(2,left-w-5);
         y=Math.max(4,g.remembertoriesTop()+(rightSide?24:0));
@@ -89,7 +92,7 @@ final class InventoryExtras {
             if(b instanceof Button && b.getMessage().getString().length()==1 && "‹›↑↓✓×−+".contains(b.getMessage().getString())){
                 bx+=Math.max(0,(bw-20)/2);bw=20;
             }
-            double scale=Math.min(1.0,Math.max(.65,(screen.height-y-3)/(page==Page.SETTINGS?198.0:177.0)));
+            double scale=Math.min(1.0,Math.max(.65,(screen.height-y-3)/(page==Page.SETTINGS?220.0:177.0)));
             int row=page==Page.SETTINGS?p[1]-26:p[1];
             b.setRectangle(bw,Math.max(13,(int)Math.floor(20*scale)),bx,y+Math.max(0,(int)(row*scale)));b.visible=visible;
         }
@@ -119,7 +122,7 @@ final class InventoryExtras {
         InventoryTabs.add(screen,widgets,positions,page.ordinal(),()->{
             page=Page.values()[(page.ordinal()+1)%3];confirm="";message="";rebuild();
         });
-        if(page!=Page.SETTINGS)InventoryTabClose.set(screen,()->{opened=false;rebuild();});
+        if(PersistentSettings.get(screen)!=this)InventoryTabClose.set(screen,()->{opened=false;rebuild();});
         switch(page){case LAYOUTS->layouts();case RULES->rules();case SETTINGS->settings();}
         place();
     }
@@ -128,12 +131,12 @@ final class InventoryExtras {
         if(p.layouts.isEmpty())return;
         layoutIndex=Math.clamp(layoutIndex,0,p.layouts.size()-1);
         int idx=layoutIndex;var l=p.layouts.get(idx);
-        button("‹",0,26,22,()->{if(layoutIndex>0)layoutIndex--;controller.preview(layoutIndex);rebuild();}).active=idx>0;
-        button((idx+1)+" of "+p.layouts.size(),22,26,56,()->controller.preview(idx));
-        button("›",78,26,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
-        name=edit(l.name(),"Name",0,48,74);
+        button("‹",0,0,22,()->{if(layoutIndex>0)layoutIndex--;controller.preview(layoutIndex);rebuild();}).active=idx>0;
+        button("Priority "+(idx+1),22,66,56,()->controller.preview(idx)).active=false;
+        button("›",78,0,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
+        name=edit(l.name(),"Name",22,0,56);
         name.setMaxLength(64);
-        button("✓",74,48,26,()->{
+        button("Save",0,44,50,()->{
             String value=name.getValue().trim();if(value.isEmpty())return;
             for(int i=0;i<p.layouts.size();i++)if(i!=idx&&p.layouts.get(i).name().equalsIgnoreCase(value)){message="Name already used";return;}
             if(!value.equals(l.name())&&DropPreferences.layout(client,store,l.name())){
@@ -142,18 +145,19 @@ final class InventoryExtras {
             }
             p.layouts.set(idx,new InventoryPreferences.Layout(value,l.slots(),l.enabled()));changed();
         });
-        button(l.enabled()?"Sort: ON":"Sort: OFF",0,70,62,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
-        button("↑",62,70,19,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
-        button("↓",81,70,19,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
-        button(PreviewMode.active(controller)?"Stop preview":"Preview",0,92,50,()->{PreviewMode.toggle(controller,idx);rebuild();});
-        button("Remove",50,92,50,()->{
-            if(!authorize("remove-layout","Click Remove again"))return;
+        button(l.enabled()?"Sort ON":"Sort OFF",68,22,32,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
+        button("↑",0,66,22,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
+        button("↓",78,66,22,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
+        button(PreviewMode.active(controller)?"Stop":"Preview",0,22,36,()->{PreviewMode.toggle(controller,idx);rebuild();});
+        button("Delete",50,44,50,()->{
+            if(!authorize("remove-layout","Click Delete again"))return;
             DropPreferences.setLayout(client,store,l.name(),false);p.layouts.remove(idx);controller.preview(-1);changed();
         });
-        button(DropPreferences.layout(client,store,l.name())?"Auto-drop: ON":"Auto-drop: OFF",0,114,100,()->{
+        button(DropPreferences.layout(client,store,l.name())?"Drop ON":"Drop OFF",36,22,32,()->{
             boolean on=DropPreferences.layout(client,store,l.name());
             message=DropPreferences.setLayout(client,store,l.name(),!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
         });
+        KitControls.add(screen,widgets,positions,store,sorter,l.name());
     }
     private void rules(){
         var p=store.get();if(p.rules.isEmpty())return;
@@ -212,18 +216,16 @@ final class InventoryExtras {
             message=DropPreferences.setLocal(client,next)?"Saved":"Save failed";sorter.invalidate();rebuild();
         }).active=store.hasContext();
         SlotPreferenceDisplay.setting(screen,widgets,positions);
-        SortNowKey.setting(screen,widgets,positions);
+        TypeChoiceControls.setting(screen,widgets,positions,sorter);
+        DisplaySettings.setting(screen,widgets,positions);
     }
     private void render(GuiGraphicsExtractor g){
         // The surrounding inventory stays interactive; the panel occupies only free side space.
         var p=store.get();
         if(page==Page.LAYOUTS){
-            g.text(client.font,"Saved inventories",x+4,y+1,0xFFFFFFFF,true);
-            if(p.layouts.isEmpty())g.text(client.font,"Use Save to add",x+4,y+13,0xFFBFBFBF,true);
-            else{
-                var l=p.layouts.get(Math.clamp(layoutIndex,0,p.layouts.size()-1));
-                String detail=client.font.plainSubstrByWidth(l.name(),Math.max(1,w-8));
-                g.text(client.font,detail,x+4,y+13,0xFFFFD56A,true);
+            if(p.layouts.isEmpty()){
+                g.text(client.font,"No saved inventories",x+4,y+1,0xFFFFFFFF,true);
+                g.text(client.font,"Use Save to add",x+4,y+13,0xFFBFBFBF,true);
             }
         }else if(page==Page.RULES){
             g.text(client.font,"Preferred rules",x+4,y+1,0xFFFFFFFF,true);
@@ -231,7 +233,7 @@ final class InventoryExtras {
             else{
                 var r=p.rules.get(Math.clamp(ruleIndex,0,p.rules.size()-1));
                 var icon=Ghosts.resolve(r.item().id());
-                String label=icon.isEmpty()?r.item().id():icon.getHoverName().getString();
+                String label=TypeSort.isSelector(r.item())?TypeSort.label(r.item()):icon.isEmpty()?r.item().id():icon.getHoverName().getString();
                 g.text(client.font,client.font.plainSubstrByWidth(label,Math.max(1,w-25)),x+4,y+13,0xFFFFD56A,true);
                 if(!icon.isEmpty())g.fakeItem(icon,x+w-20,y);
             }

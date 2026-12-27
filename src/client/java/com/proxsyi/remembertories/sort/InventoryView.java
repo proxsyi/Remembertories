@@ -38,8 +38,9 @@ public final class InventoryView {
                     components.put(e.getKey(),e.getValue().toString());
             }
         } catch (RuntimeException ignored) { /* Retain the registry identity when a component is unavailable. */ }
-        return new ItemSpec(id,encoded,components,stack.typeHolder().tags()
-                .map(t->t.location().toString()).sorted().toList());
+        var tags=new TreeSet<>(stack.typeHolder().tags().map(t->t.location().toString()).sorted().toList());
+        tags.addAll(ItemCategories.tags(stack));
+        return new ItemSpec(id,encoded,components,List.copyOf(tags));
     }
 
     public static List<ItemSpec> remember(LocalPlayer player) {
@@ -48,23 +49,15 @@ public final class InventoryView {
     }
 
     public static final class SnapshotCache {
-        private final ItemStack[] snapshots=new ItemStack[SLOT_COUNT];
-        private final ItemSpec[] specs=new ItemSpec[SLOT_COUNT];
+        private final ItemStack[] snapshots=new ItemStack[37]; // retained solely for live replacement compatibility
+        private final ItemSpec[] specs=new ItemSpec[37]; // ExpandedSnapshot owns current cache
         private LocalPlayer owner;
         public List<ItemSpec> read(LocalPlayer player) {
-            if(owner!=player){owner=player;Arrays.fill(snapshots,null);}
-            for(int i=0;i<SLOT_COUNT;i++){
-                var stack=stack(player,i);
-                if(snapshots[i]==null || !ItemStack.isSameItemSameComponents(snapshots[i], stack)){
-                    snapshots[i]=stack.copyWithCount(stack.isEmpty()?0:1);
-                    specs[i]=spec(player,stack);
-                }
-            }
-            return List.copyOf(Arrays.asList(specs));
+            return ExpandedSnapshot.read(this,player);
         }
     }
 
-    public static int actualIndex(int logical) { return logical==OFFHAND?Inventory.SLOT_OFFHAND:logical; }
+    public static int actualIndex(int logical) { return logical==OFFHAND?Inventory.SLOT_OFFHAND:logical>OFFHAND?logical-1:logical; }
     public static ItemStack stack(LocalPlayer player, int logical) { return player.getInventory().getItem(actualIndex(logical)); }
 
     public static Slot slot(LocalPlayer player, int index) {

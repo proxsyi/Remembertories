@@ -37,6 +37,9 @@ public final class BackgroundSorter {
         LocalPlayer player = client.player;
         if (owner != player) { owner = player; reset(); }
         var preferences = store.get();
+        if(TypeSortUpgrade.migrate(player,preferences))idle=null;
+        TypeSortUpgrade.scope(client,store);
+        if(player!=null&&client.gui.screen()!=null)KitSelection.selected(store,cache.read(player));
         SortNowKey.poll(this,client);
         boolean manual=SortNowKey.active(this);
         if(SortNowKey.start(this)){idle=null;ManualOverrides.reset(this);}

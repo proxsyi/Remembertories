@@ -18,7 +18,7 @@ public final class SlotPlanner {
         }
         for (var layout : preferences.layouts) {
             if (!layout.enabled()) continue;
-            for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            for (int slot = 0; slot < layout.slots().size(); slot++) {
                 ItemSpec item = layout.slots().get(slot);
                 if (!item.empty() && !preferences.lockedSlots.contains(slot))
                     result.putIfAbsent(slot, item);
@@ -33,10 +33,13 @@ public final class SlotPlanner {
         for (var target : targets.entrySet()) {
             int slot = target.getKey();
             ItemSpec item = target.getValue();
-            int best = item.match(inventory.get(slot)), source = -1;
-            for (int candidate = 0; candidate < SLOT_COUNT; candidate++) {
-                if (candidate == slot || protectedSlots.contains(candidate)) continue;
-                int score = item.match(inventory.get(candidate));
+            int best = TypeSort.score(item,inventory.get(slot),slot), source = -1;
+            for (int candidate = 0; candidate < inventory.size(); candidate++) {
+                if (candidate == slot || protectedSlots.contains(candidate) || (candidate>=37 && !targets.containsKey(candidate))) continue;
+                int score = TypeSort.score(item,inventory.get(candidate),slot);
+                var ownTarget=targets.get(candidate);
+                if (ownTarget!=null && TypeSort.score(ownTarget,inventory.get(candidate),candidate)>=score && score>0) continue;
+                if (candidate>=37 && !inventory.get(slot).empty() && TypeSort.score(inventory.get(candidate),inventory.get(slot),candidate)==0) continue;
                 if (score > best || (score == best && source >= 0 &&
                         targets.containsKey(source) && !targets.containsKey(candidate))) {
                     best = score; source = candidate;

@@ -19,11 +19,16 @@ public final class RemembertoriesClient implements ClientModInitializer {
     private int preview = -1; // Combined view, then each saved layout in priority order.
 
     public void cycle(int delta) {
-        int count = store.get().layouts.size();
-        if(count>0){preview=Math.floorMod(Math.max(0,preview)+delta,count);PreviewMode.set(this,true);}
+        var layouts=store.get().layouts;
+        int count=layouts.size();
+        if(count==0)return;
+        int current=KitSelection.auto()?-1:KitSelection.current(store);
+        int next=Math.floorMod(current+1+delta,count+1)-1;
+        if(next<0)KitSelection.selectAuto();else KitSelection.select(layouts.get(next).name());
+        preview=next;sorter.reset();
     }
 
-    public void preview(int index){ preview=index; PreviewMode.set(this,index>=0); }
+    public void preview(int index){ preview=index; if(index<0)PreviewMode.set(this,false); }
 
     public String previewTitle() {
         var layouts = store.get().layouts;
@@ -35,9 +40,11 @@ public final class RemembertoriesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         store.load();
+        ModMenuAccess.bind(store,sorter);
         SortNowKey.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (store.updateContext(client)) { preview=-1; PreviewMode.set(this,false); sorter.reset(); }
+            ModMenuAccess.bind(store,sorter);
             sorter.tick(client);
         });
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -75,14 +82,16 @@ public final class RemembertoriesClient implements ClientModInitializer {
             PreviewInput.attach(screen,this);
             ScreenEvents.afterBackground(screen).register((current, graphics, mouseX, mouseY, delta) -> {
                 if (client.player == null) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
-                String title = previewTitle();
-                if ((!store.get().ghosts && !PreviewMode.active(this)) || preview<0) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
+                int shown=PreviewMode.active(this)?preview:KitSelection.current(store);
+                if(shown<0||shown>=store.get().layouts.size())shown=-1;
+                String title=shown<0?"":store.get().layouts.get(shown).name();
+                if ((!store.get().ghosts && !PreviewMode.active(this)) || shown<0) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
                 Map<Integer,ItemSpec> layout;
-                if (preview < 0) {
+                if (shown < 0) {
                     layout = Map.of();
                 } else {
                     layout = new LinkedHashMap<>();
-                    var remembered = store.get().layouts.get(preview);
+                    var remembered = store.get().layouts.get(shown);
                     for (int i = 0; i < remembered.slots().size(); i++)
                         if (!remembered.slots().get(i).empty()) layout.put(i, remembered.slots().get(i));
                 }

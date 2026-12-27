@@ -24,11 +24,9 @@ final class SlotPreferenceDisplay {
     private static final Map<ItemSpec,ItemStack> ICONS=new WeakHashMap<>();
     private static boolean read(){try{return !Files.exists(CONFIG)||!Files.readString(CONFIG).trim().equals("false");}catch(Exception e){return true;}}
     static void setting(Screen screen,List<AbstractWidget> widgets,List<int[]> positions){
-        var button=Button.builder(Component.literal("Hover hints: "+(hover?"ON":"OFF")),b->{
-            hover=!hover;
-            try{Files.createDirectories(CONFIG.getParent());Files.writeString(CONFIG,Boolean.toString(hover));}
-            catch(Exception e){hover=!hover;}
-            b.setMessage(Component.literal("Hover hints: "+(hover?"ON":"OFF")));
+        var button=Button.builder(Component.literal("Hover hints: "+(HoverSettings.enabled()?"ON":"OFF")),b->{
+            HoverSettings.toggle();
+            b.setMessage(Component.literal("Hover hints: "+(HoverSettings.enabled()?"ON":"OFF")));
         }).bounds(0,0,100,20).build();
         UiTips.set(button,"Show a larger preferred-item panel when hovering a slot.");
         widgets.add(button);positions.add(new int[]{0,180,100,20});Screens.getWidgets(screen).add(button);
@@ -68,7 +66,7 @@ final class SlotPreferenceDisplay {
                 g.fakeItem(icon(player,items.get(i)),0,0);g.pose().popMatrix();
             }
             if(!slot.getItem().isEmpty())g.itemDecorations(Minecraft.getInstance().font,slot.getItem(),x,y);
-            if(hover&&((!inPopup&&mx>=x&&mx<x+16&&my>=y&&my<y+16)||(hoverSlot<0&&retained==entry.getKey()))){
+            if(HoverSettings.enabled()&&((!inPopup&&mx>=x&&mx<x+16&&my>=y&&my<y+16)||(hoverSlot<0&&retained==entry.getKey()))){
                 hoverItems=items;hx=x;hy=y;hoverSlot=entry.getKey();
             }
         }

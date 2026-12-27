@@ -65,7 +65,7 @@ final class ManualOverrides {
     private static void finishInput(){
         if(active==null||!active.ownsInput||active.inputBefore==null||active.player==null)return;
         var now=snapshot(active.player);
-        for(int i=0;i<now.length;i++)
+        for(int i=0;i<Math.min(now.length,active.inputBefore.length);i++)
             if(!sameKind(now[i],active.inputBefore[i]))mark(active,i,now[i]);
         active.last=now;active.ownsInput=false;active.inputBefore=null;
     }
@@ -118,7 +118,7 @@ final class ManualOverrides {
         var previous=active!=null&&active.player==player?active.last:null;
         for(int i=0;i<result.length;i++){
             var current=InventoryView.stack(player,i);
-            result[i]=previous!=null&&ItemStack.matches(previous[i],current)?previous[i]:current.copy();
+            result[i]=previous!=null&&i<previous.length&&ItemStack.matches(previous[i],current)?previous[i]:current.copy();
         }
         return result;
     }

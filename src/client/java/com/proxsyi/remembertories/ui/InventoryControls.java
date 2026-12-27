@@ -34,6 +34,8 @@ public final class InventoryControls {
 
     public static void attach(Minecraft client, Screen screen, RemembertoriesClient controller,
                               PreferenceStore store, BackgroundSorter sorter, int firstIndex) {
+        if(InventoryCloseState.consume())expanded=false;
+        InventoryCloseState.attach(screen);
         var widgets=Screens.getWidgets(screen);
         var c=new InventoryControls(client,screen,controller,store,sorter,
             (Button)widgets.get(firstIndex),(Button)widgets.get(firstIndex+1),
@@ -52,6 +54,7 @@ public final class InventoryControls {
         SlotPreferenceDisplay.attach(screen,store);
         PreferenceContextActions.attach(screen,store,sorter);
         TopTabs.attach(client,screen,controller,store,sorter);
+        TypeChoiceControls.attach(screen);
         SortNowKey.attach(screen,controller,sorter);
         c.refresh();
     }
@@ -61,7 +64,7 @@ public final class InventoryControls {
         this.client=client;this.screen=screen;this.controller=controller;this.store=store;
         this.sorter=sorter;this.save=save;this.toggle=toggle;this.prev=prev;this.next=next;
         geometry=(ContainerScreenAccessor)screen;
-        prefer=button("Prefer",()->{PreviewMode.set(this.controller,false);mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;SlotPreferenceEditor.start(this.screen);feedback="";refresh();});
+        prefer=button("Prefer",()->{PreviewMode.set(this.controller,false);mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;SlotPreferenceEditor.start(this.screen);TypeChoiceControls.reset(this.screen);feedback="";refresh();});
         lock=button("Lock",()->{PreviewMode.set(this.controller,false);mode=Mode.LOCK;selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
         ButtonAccents.attach(screen,prefer,lock);
         manage=button("",()->InventoryExtras.toggle(client,screen,controller,store,sorter));
@@ -143,7 +146,8 @@ public final class InventoryControls {
         InventoryExtras.refresh(screen,expanded&&normal);
         PreviewOverlay.editing(screen,mode!=Mode.NORMAL);
         PreferenceContextActions.editing(screen,mode!=Mode.NORMAL);
-        TopTabs.show(screen,expanded&&normal);
+        TopTabs.show(screen,expanded&&normal&&DisplaySettings.inventory());
+        TypeChoiceControls.show(screen,mode==Mode.PREFER,rowX,rowY,rowWidth-94,SlotPreferenceEditor.items(screen).size());
     }
     private void accept(){
         if(store.unavailable()||client.player==null)return;
@@ -180,7 +184,9 @@ public final class InventoryControls {
             }else if(mode==Mode.PREFER){
                 var spec=InventoryView.spec(client.player,slot.getItem());
                 if(!spec.empty()){
-                    feedback=SlotPreferenceEditor.toggle(screen,spec)?"":"Maximum four preferred items.";
+                    if(TypeChoiceControls.type(screen))spec=TypeSort.selector(spec);
+                    if(spec==null||spec.empty())feedback="Choose food, armor or a weapon.";
+                    else feedback=SlotPreferenceEditor.toggle(screen,spec)?"":"Maximum four preferred items.";
                 }
             }
             consumedClick=true;refresh();return true;
@@ -244,9 +250,7 @@ public final class InventoryControls {
             g.text(client.font,hint,hintX,hintY,0xFFFFFFFF,true);
             g.text(client.font,detail,detailX,hintY+11,0xFFD6D6D6,true);
         }
-        if(mode==Mode.PREFER){
-            g.text(client.font,SlotPreferenceEditor.items(screen).size()+"/4 items",rowX+3,rowY+6,0xFFFFD56A,true);
-        } else if(mode==Mode.LOCK){
+        if(mode==Mode.LOCK){
             g.text(client.font,selected.size()+" locked",rowX+3,rowY+6,0xFFFF7777,true);
         }
     }

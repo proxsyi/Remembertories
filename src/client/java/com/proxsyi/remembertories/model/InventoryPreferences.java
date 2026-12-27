@@ -4,16 +4,18 @@ import java.util.*;
 
 public final class InventoryPreferences {
     public static final int OFFHAND = 36;
-    public static final int SLOT_COUNT = 37;
+    public static final int SLOT_COUNT = 41;
     public enum Mode { AUTO, INSTANT, DELAYED }
     public enum Condition { ALWAYS, PRESENT, ABSENT }
 
     public record Layout(String name, List<ItemSpec> slots, boolean enabled) {
         public Layout {
             name = Objects.requireNonNull(name).trim();
-            if (name.isEmpty() || name.length() > 64 || slots.size() != SLOT_COUNT)
+            if (name.isEmpty() || name.length() > 64 || (slots.size() != 37 && slots.size() != SLOT_COUNT))
                 throw new IllegalArgumentException("Invalid layout");
-            slots = List.copyOf(slots);
+            var expanded = new ArrayList<>(slots);
+            while (expanded.size() < SLOT_COUNT) expanded.add(ItemSpec.EMPTY);
+            slots = List.copyOf(expanded);
         }
     }
 

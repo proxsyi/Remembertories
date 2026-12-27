@@ -76,7 +76,8 @@ public final class DropPreferences {
         if(unreadable)return false;
         Boolean local=local(c);
         if(local!=null?local:data.global)return true;
-        for(var l:store.get().layouts)if(l.enabled()&&layout(c,store,l.name()))return true;
+        int selected=KitSelection.current(store);
+        if(selected>=0&&layout(c,store,store.get().layouts.get(selected).name()))return true;
         return false;
     }
 }
