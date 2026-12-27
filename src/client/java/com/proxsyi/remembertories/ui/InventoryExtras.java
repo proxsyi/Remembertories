@@ -217,7 +217,6 @@ final class InventoryExtras {
         }).active=store.hasContext();
         SlotPreferenceDisplay.setting(screen,widgets,positions);
         TypeChoiceControls.setting(screen,widgets,positions,sorter);
-        DisplaySettings.setting(screen,widgets,positions);
     }
     private void render(GuiGraphicsExtractor g){
         // The surrounding inventory stays interactive; the panel occupies only free side space.

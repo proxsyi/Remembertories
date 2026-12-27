@@ -226,7 +226,16 @@ public final class InventoryControls {
             }
         }
         InventoryExtras.draw(screen,g);
-        if(mode==Mode.NORMAL)return;
+        if(mode==Mode.NORMAL){
+            int chosen=KitSelection.current(store);
+            if(!PreviewMode.active(controller)&&chosen>=0&&chosen<p.layouts.size()){
+                String suffix="  ("+(chosen+1)+"/"+p.layouts.size()+")";
+                String title=client.font.plainSubstrByWidth(p.layouts.get(chosen).name(),
+                    Math.max(1,geometry.remembertoriesWidth()-client.font.width(suffix)-6))+suffix;
+                g.centeredText(client.font,title,left+geometry.remembertoriesWidth()/2,Math.max(2,top-12),0xFFFFFFFF);
+            }
+            return;
+        }
         String hint=switch(mode){
             case SAVE->"Name this inventory";
             case PICK->"1 / 2   Choose a slot";

@@ -84,7 +84,7 @@ public final class RemembertoriesClient implements ClientModInitializer {
                 if (client.player == null) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
                 int shown=PreviewMode.active(this)?preview:KitSelection.current(store);
                 if(shown<0||shown>=store.get().layouts.size())shown=-1;
-                String title=shown<0?"":store.get().layouts.get(shown).name();
+                String title=shown<0?"":store.get().layouts.get(shown).name()+"  ("+(shown+1)+"/"+store.get().layouts.size()+")";
                 if ((!store.get().ghosts && !PreviewMode.active(this)) || shown<0) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
                 Map<Integer,ItemSpec> layout;
                 if (shown < 0) {
