@@ -17,7 +17,7 @@ final class KitControls {
             UiTips.set(v,explanation(name,store));
         }).bounds(0,0,100,20).build();
         UiTips.set(b,explanation(name,store));
-        widgets.add(b);positions.add(new int[]{0,88,100,20});Screens.getWidgets(s).add(b);
+        widgets.add(b);positions.add(new int[]{0,110,100,20});Screens.getWidgets(s).add(b);
     }
     private static String label(String name){
         return KitSelection.auto()?"Kit: Auto":name.equals(KitSelection.selectedName())?"Kit: Selected":"Use this kit";

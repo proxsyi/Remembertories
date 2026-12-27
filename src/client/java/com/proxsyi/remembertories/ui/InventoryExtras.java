@@ -132,11 +132,11 @@ final class InventoryExtras {
         layoutIndex=Math.clamp(layoutIndex,0,p.layouts.size()-1);
         int idx=layoutIndex;var l=p.layouts.get(idx);
         button("‹",0,0,22,()->{if(layoutIndex>0)layoutIndex--;controller.preview(layoutIndex);rebuild();}).active=idx>0;
-        button("Priority "+(idx+1),22,66,56,()->controller.preview(idx)).active=false;
+        button("Priority "+(idx+1),22,88,56,()->controller.preview(idx)).active=false;
         button("›",78,0,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
         name=edit(l.name(),"Name",22,0,56);
         name.setMaxLength(64);
-        button("Save",0,44,50,()->{
+        button("Save",0,66,50,()->{
             String value=name.getValue().trim();if(value.isEmpty())return;
             for(int i=0;i<p.layouts.size();i++)if(i!=idx&&p.layouts.get(i).name().equalsIgnoreCase(value)){message="Name already used";return;}
             if(!value.equals(l.name())&&DropPreferences.layout(client,store,l.name())){
@@ -145,15 +145,15 @@ final class InventoryExtras {
             }
             p.layouts.set(idx,new InventoryPreferences.Layout(value,l.slots(),l.enabled()));changed();
         });
-        button(l.enabled()?"Sort ON":"Sort OFF",68,22,32,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
-        button("↑",0,66,22,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
-        button("↓",78,66,22,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
-        button(PreviewMode.active(controller)?"Stop":"Preview",0,22,36,()->{PreviewMode.toggle(controller,idx);rebuild();});
-        button("Delete",50,44,50,()->{
+        button(l.enabled()?"Sort ON":"Sort OFF",0,44,100,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
+        button("↑",0,88,22,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
+        button("↓",78,88,22,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
+        button(PreviewMode.active(controller)?"Stop":"Preview",0,22,50,()->{PreviewMode.toggle(controller,idx);rebuild();});
+        button("Delete",50,66,50,()->{
             if(!authorize("remove-layout","Click Delete again"))return;
             DropPreferences.setLayout(client,store,l.name(),false);p.layouts.remove(idx);controller.preview(-1);changed();
         });
-        button(DropPreferences.layout(client,store,l.name())?"Drop ON":"Drop OFF",36,22,32,()->{
+        button(DropPreferences.layout(client,store,l.name())?"Drop ON":"Drop OFF",50,22,50,()->{
             boolean on=DropPreferences.layout(client,store,l.name());
             message=DropPreferences.setLayout(client,store,l.name(),!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
         });
