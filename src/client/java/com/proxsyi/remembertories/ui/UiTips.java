@@ -33,7 +33,7 @@ final class UiTips {
             case "Enabled","Disabled"->"Include or exclude this inventory from sorting.";
             case "Instant","Auto (instant)","Delayed"->"Change automatic sorting speed.";
             default->{
-                if(label.startsWith("Sorting:"))yield "Turn automatic inventory sorting on or off.";
+                if(label.startsWith("Sorting:")||label.startsWith("Background:"))yield "Turn background sorting on or off. The Sort Now key always works.";
                 if(label.startsWith("Ghosts:"))yield "Show or hide remembered item icons.";
                 if(label.contains("drop:"))yield "Opt in to dropping items outside active saved inventories.";
                 if(label.endsWith("profile"))yield "Switch between global and current world/server preferences.";

@@ -37,7 +37,7 @@ final class InventoryExtras {
         var left=new InventoryExtras(client,screen,controller,store,sorter);
         left.page=DisplaySettings.inventory()?Page.SETTINGS:Page.RULES;left.opened=true;
         PersistentSettings.attach(screen,left);left.rebuild();
-        var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;SelectedTabState.set(screen,0);right.rebuild();
+        var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;right.layoutIndex=Math.max(0,KitSelection.current(store));SelectedTabState.set(screen,0);right.rebuild();
     }
     static void toggle(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
         var e=INSTANCES.get(screen);if(e==null)return;
@@ -65,6 +65,11 @@ final class InventoryExtras {
         var right=INSTANCES.get(screen);if(right!=null&&right.opened)right.rebuild();
         var left=PersistentSettings.get(screen);if(left!=null&&left.opened&&left.page==Page.RULES)left.rebuild();
     }
+    static void profileSaved(Screen screen,int index){
+        var right=INSTANCES.get(screen);
+        if(right!=null){right.layoutIndex=index;right.page=Page.LAYOUTS;right.opened=true;right.message="Saved";SelectedTabState.set(screen,0);right.rebuild();}
+        var left=PersistentSettings.get(screen);if(left!=null&&left.opened&&left.page==Page.RULES)left.rebuild();
+    }
     static void draw(Screen screen,GuiGraphicsExtractor graphics){
         var e=INSTANCES.get(screen);if(e!=null&&e.visible)e.render(graphics);
         var left=PersistentSettings.get(screen);if(left!=null&&left.visible)left.render(graphics);
@@ -76,11 +81,13 @@ final class InventoryExtras {
         boolean rightSide=PersistentSettings.get(screen)!=this;
         w=Math.min(180,Math.max(62,rightSide?rightRoom:leftRoom));
         x=rightSide?right+5:Math.max(2,left-w-5);
-        y=Math.max(4,g.remembertoriesTop()+(rightSide?24:0));
+        y=Math.max(4,g.remembertoriesTop()+(rightSide&&DisplaySettings.inventory()?24:0));
         h=Math.min(196,screen.height-y-3);
     }
     private void place(){
         geometry();
+        int maxRow=20;for(int[] pos:positions)if(pos[1]>=0)maxRow=Math.max(maxRow,pos[1]+20-(page==Page.SETTINGS?26:0));
+        double scale=Math.min(1.0,Math.max(.55,(screen.height-y-15)/(double)maxRow));
         for(int i=0;i<widgets.size();i++){
             var b=widgets.get(i);var p=positions.get(i);
             if(p[1]==-100){
@@ -96,7 +103,6 @@ final class InventoryExtras {
             if(b instanceof Button && b.getMessage().getString().length()==1 && "‹›↑↓✓×−+".contains(b.getMessage().getString())){
                 bx+=Math.max(0,(bw-20)/2);bw=20;
             }
-            double scale=Math.min(1.0,Math.max(.65,(screen.height-y-3)/(page==Page.SETTINGS?220.0:177.0)));
             int row=page==Page.SETTINGS?p[1]-26:p[1];
             b.setRectangle(bw,Math.max(13,(int)Math.floor(20*scale)),bx,y+Math.max(0,(int)(row*scale)));b.visible=visible;
         }
@@ -132,36 +138,33 @@ final class InventoryExtras {
     }
     private void layouts(){
         var p=store.get();
+        var scopeButton=button(store.scopeLabel(),0,0,100,()->{
+            store.setScope(!store.usingScope());KitSelection.scope(store.scopeKey());
+            controller.preview(-1);sorter.reset();layoutIndex=Math.max(0,KitSelection.current(store));
+            confirm="";message="";rebuild();var left=PersistentSettings.get(screen);if(left!=null)left.rebuild();
+        });UiTips.set(scopeButton,"Switch between global saves and saves for this world or server.");scopeButton.active=store.hasContext();
+        UiTips.set(button("New Profile",0,22,100,()->InventoryControls.newProfile(screen)),"Save the current inventory as a new named profile.");
         if(p.layouts.isEmpty())return;
         layoutIndex=Math.clamp(layoutIndex,0,p.layouts.size()-1);
         int idx=layoutIndex;var l=p.layouts.get(idx);
-        button("‹",0,0,22,()->{if(layoutIndex>0)layoutIndex--;controller.preview(layoutIndex);rebuild();}).active=idx>0;
-        button("Priority "+(idx+1),22,88,56,()->controller.preview(idx)).active=false;
-        button("›",78,0,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
-        name=edit(l.name(),"Name",22,0,56);
-        name.setMaxLength(64);
-        button("Save",0,66,50,()->{
-            String value=name.getValue().trim();if(value.isEmpty())return;
-            for(int i=0;i<p.layouts.size();i++)if(i!=idx&&p.layouts.get(i).name().equalsIgnoreCase(value)){message="Name already used";return;}
-            if(!value.equals(l.name())&&DropPreferences.layout(client,store,l.name())){
-                if(!DropPreferences.setLayout(client,store,value,true)){message="Could not save";return;}
-                DropPreferences.setLayout(client,store,l.name(),false);
-            }
-            p.layouts.set(idx,new InventoryPreferences.Layout(value,l.slots(),l.enabled()));changed();
-        });
-        button(l.enabled()?"Sort ON":"Sort OFF",0,44,100,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
-        button("↑",0,88,22,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
-        button("↓",78,88,22,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
-        button(PreviewMode.active(controller)?"Stop":"Preview",0,22,50,()->{PreviewMode.toggle(controller,idx);rebuild();});
-        button("Delete",50,66,50,()->{
+        button("‹",0,44,22,()->{if(layoutIndex>0)layoutIndex--;controller.preview(layoutIndex);rebuild();}).active=idx>0;
+        button("Priority "+(idx+1),22,154,56,()->{}).active=false;
+        button("›",78,44,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
+        name=edit(l.name(),"Profile name",22,44,56);name.setMaxLength(64);
+        UiTips.set(button("Save Profile",0,110,100,()->InventoryControls.beginSave(screen,idx,name.getValue())),"Update this profile with the current inventory and edited name.");
+        button(l.enabled()?"Sort ON":"Sort OFF",0,88,100,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
+        button("↑",0,154,22,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
+        button("↓",78,154,22,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
+        button(PreviewMode.active(controller)?"Stop":"Preview",0,66,50,()->{PreviewMode.toggle(controller,idx);rebuild();});
+        button("Delete",0,132,100,()->{
             if(!authorize("remove-layout","Click Delete again"))return;
             DropPreferences.setLayout(client,store,l.name(),false);p.layouts.remove(idx);controller.preview(-1);changed();
         });
-        button(DropPreferences.layout(client,store,l.name())?"Drop ON":"Drop OFF",50,22,50,()->{
+        button(DropPreferences.layout(client,store,l.name())?"Drop ON":"Drop OFF",50,66,50,()->{
             boolean on=DropPreferences.layout(client,store,l.name());
             message=DropPreferences.setLayout(client,store,l.name(),!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
         });
-        KitControls.add(screen,widgets,positions,store,sorter,l.name());
+        KitControls.add(screen,widgets,positions,store,sorter,l.name(),176);
     }
     private void rules(){
         var p=store.get();
@@ -204,37 +207,36 @@ final class InventoryExtras {
     }
     private void settings(){
         var p=store.get();
-        button(p.enabled?"Sorting: ON":"Sorting: OFF",0,26,100,()->{p.enabled=!p.enabled;sorter.reset();changed();});
+        button(p.enabled?"Background: ON":"Background: OFF",0,26,100,()->{p.enabled=!p.enabled;sorter.reset();changed();});
         button(switch(p.mode){case AUTO->"Auto (instant)";case INSTANT->"Instant";case DELAYED->"Delayed";},0,48,100,()->{
             p.mode=InventoryPreferences.Mode.values()[(p.mode.ordinal()+1)%3];sorter.reset();changed();
         });
-        button("−",0,70,22,()->{p.delayTicks=Math.max(2,p.delayTicks-1);changed();});
-        button(p.delayTicks+" ticks",22,70,56,()->{}).active=false;
-        button("+",78,70,22,()->{p.delayTicks=Math.min(40,p.delayTicks+1);changed();});
-        button(p.ghosts?"Ghosts: ON":"Ghosts: OFF",0,92,100,()->{p.ghosts=!p.ghosts;changed();});
-        button(store.usingScope()?"World/server profile":"Global profile",0,114,100,()->{
-            store.setScope(!store.usingScope());controller.preview(-1);sorter.reset();rebuild();
-            var right=INSTANCES.get(screen);if(right!=null&&right.opened)right.rebuild();
-        }).active=store.hasContext();
-        button("Global drop: "+(DropPreferences.global()?"ON":"OFF"),0,136,100,()->{
+        var delay=new DelayRangeFields(client.font,p);
+        addWidget(delay.min,0,70,50,20);addWidget(delay.max,50,70,50,20);
+        UiTips.set(button("Apply delay range",0,92,100,()->{
+            if(!delay.apply(p)){message="Use 2–40 ticks, min ≤ max";return;}
+            sorter.reset();changed();
+        }),"Set minimum and maximum sorting delay in ticks. Equal values use a fixed delay.");
+        UiTips.set(button(p.visibleSort?"Visible sort: ON":"Visible sort: OFF",0,114,100,()->{p.visibleSort=!p.visibleSort;sorter.reset();changed();}),"When you press the Sort key, open the normal inventory and sort using the chosen delay.");
+        button(p.ghosts?"Ghosts: ON":"Ghosts: OFF",0,136,100,()->{p.ghosts=!p.ghosts;changed();});
+        button("Global drop: "+(DropPreferences.global()?"ON":"OFF"),0,158,100,()->{
             boolean on=DropPreferences.global();
             message=DropPreferences.setGlobal(!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
         });
         Boolean local=DropPreferences.local(client);
-        button("World drop: "+(local==null?"inherit":local?"ON":"OFF"),0,158,100,()->{
+        button("World drop: "+(local==null?"inherit":local?"ON":"OFF"),0,180,100,()->{
             Boolean next=local==null?Boolean.TRUE:local?Boolean.FALSE:null;
             message=DropPreferences.setLocal(client,next)?"Saved":"Save failed";sorter.invalidate();rebuild();
         }).active=store.hasContext();
-        SlotPreferenceDisplay.setting(screen,widgets,positions);
-        TypeChoiceControls.setting(screen,widgets,positions,sorter);
+        SlotPreferenceDisplay.setting(screen,widgets,positions);positions.getLast()[1]=202;
+        TypeChoiceControls.setting(screen,widgets,positions,sorter);positions.getLast()[1]=224;
     }
     private void render(GuiGraphicsExtractor g){
         // The surrounding inventory stays interactive; the panel occupies only free side space.
         var p=store.get();
         if(page==Page.LAYOUTS){
             if(p.layouts.isEmpty()){
-                g.text(client.font,"No saved inventories",x+4,y+1,0xFFFFFFFF,true);
-                g.text(client.font,"Use Save to add",x+4,y+13,0xFFBFBFBF,true);
+                g.centeredText(client.font,"No saved profiles",x+w/2,y+47,0xFFFFFFFF);
             }
         }else if(page==Page.RULES&&p.rules.isEmpty()){
             g.centeredText(client.font,"No preferred rules",x+w/2,y+3,0xFFFFFFFF);

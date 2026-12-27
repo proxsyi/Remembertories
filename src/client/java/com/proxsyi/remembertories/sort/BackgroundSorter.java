@@ -29,7 +29,7 @@ public final class BackgroundSorter {
     public void invalidate() { idle = null; ManualOverrides.reset(this); DropController.reset(this); }
     public void reset() {
         actions.clear(); expected = Map.of(); scratch = -1; idle = null;
-        paused = false; fallback = false; notBefore = ticks; RetryGuard.reset(this); ManualOverrides.reset(this); DropController.reset(this); SortNowKey.finish(this);
+        paused = false; fallback = false; notBefore = ticks; DelaySequence.reset(this); RetryGuard.reset(this); ManualOverrides.reset(this); DropController.reset(this); SortNowKey.finish(this);
     }
 
     public void tick(Minecraft client) {
@@ -42,12 +42,24 @@ public final class BackgroundSorter {
         if(player!=null&&client.gui.screen()!=null)KitSelection.selected(store,cache.read(player));
         SortNowKey.poll(this,client);
         boolean manual=SortNowKey.active(this);
-        if(SortNowKey.start(this)){idle=null;ManualOverrides.reset(this);}
+        if(SortNowKey.interrupted(this)){
+            cancel();SortNowKey.finish(this);notBefore=ticks+1;
+            // Still observe the user's ordinary action, so manual slot protections are retained.
+            ManualOverrides.observe(this,client);
+            return;
+        }
+        if(SortNowKey.start(this)){
+            cancel();DelaySequence.reset(this);
+            if(!VisibleSort.begin(this,client,preferences.visibleSort)){
+                SortNowKey.finish(this);return;
+            }
+        }
+        if(!VisibleSort.valid(this,client)){cancel();SortNowKey.finish(this);return;}
         if (ManualOverrides.observe(this,client)) { cancel(); SortNowKey.finish(this); notBefore=ticks+1; return; }
         if (RetryGuard.first(this) && actions.isEmpty() && expected.isEmpty()) {
             fallback = false; paused = false; RetryGuard.begin(this, Map.of());
         }
-        if ((!preferences.enabled&&!manual) || paused || player == null || client.gameMode == null ||
+        if ((!preferences.enabled&&!manual) || store.unavailable() || paused || player == null || client.gameMode == null ||
                 player.isSpectator() || !player.isAlive()) { cancel(); SortNowKey.finish(this); return; }
         // Never operate while a container, inventory, chat, or another screen has focus.
         if ((client.gui.screen() != null && !(manual&&client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) || player.containerMenu != player.inventoryMenu ||
@@ -61,7 +73,7 @@ public final class BackgroundSorter {
             return;
         }
         if (ticks < notBefore) return;
-        boolean delayed = preferences.mode == InventoryPreferences.Mode.DELAYED ||
+        boolean delayed = VisibleSort.active(this) || preferences.mode == InventoryPreferences.Mode.DELAYED ||
                 (preferences.mode == InventoryPreferences.Mode.AUTO && fallback);
         if (!actions.isEmpty()) {
             sendOne(client, player, delayed);
@@ -70,9 +82,9 @@ public final class BackgroundSorter {
         expected = Map.of();
         scratch = -1;
         var current = cache.read(player);
-        if (current.equals(idle)) {SortNowKey.finish(this);return;}
+        if (current.equals(idle)) {SortNowKey.complete(this,client);return;}
         var move = SlotPlanner.next(ManualOverrides.effective(this,preferences), current);
-        if (move.isEmpty()) { if(manual){SortNowKey.finish(this);idle=current;} else if(!DropController.tick(this,client,store,current,ticks))idle = current; return; }
+        if (move.isEmpty()) { if(manual){SortNowKey.complete(this,client);idle=current;} else if(!DropController.tick(this,client,store,current,ticks))idle = current; return; }
         if (!prepare(player, move.get())) { idle = current; SortNowKey.finish(this); return; }
         // Instant completes one logical swap as a bounded batch; delay spaces vanilla clicks.
         if (delayed) sendOne(client, player, true);
@@ -145,13 +157,13 @@ public final class BackgroundSorter {
                 InventoryView.actualIndex(action.hotbar()), ContainerInput.SWAP, player);
         ManualOverrides.ownAction(this,player);
         if (!matches(player, expected)) { correction(player); return; }
-        notBefore = ticks + (delayed ? store.get().delayTicks : 1);
+        notBefore = ticks + (delayed ? DelaySequence.next(this,store.get()) : 1);
         idle = null;
     }
 
     private static boolean matches(LocalPlayer player, Map<Integer, ItemStack> predicted) {
         for (var entry : predicted.entrySet())
-            if (!ItemStack.isSameItemSameComponents(InventoryView.stack(player,entry.getKey()), entry.getValue())) return false;
+            if (!ItemStack.matches(InventoryView.stack(player,entry.getKey()), entry.getValue())) return false;
         return player.inventoryMenu.getCarried().isEmpty();
     }
 

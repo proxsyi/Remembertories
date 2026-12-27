@@ -22,6 +22,20 @@ final class SlotPreferenceDisplay {
     private static boolean hover=read();
     private static LocalPlayer owner;
     private static final Map<ItemSpec,ItemStack> ICONS=new WeakHashMap<>();
+    private record RuleCache(List<InventoryPreferences.Rule> rules,Map<Integer,List<ItemSpec>> bySlot){}
+    private static final Map<InventoryPreferences,RuleCache> RULES=new WeakHashMap<>();
+    private static Map<Integer,List<ItemSpec>> savedRules(InventoryPreferences prefs){
+        var cache=RULES.get(prefs);
+        if(cache!=null&&cache.rules().equals(prefs.rules))return cache.bySlot();
+        var bySlot=new LinkedHashMap<Integer,List<ItemSpec>>();
+        for(var r:prefs.rules)for(int slot:r.slots()){
+            var items=bySlot.computeIfAbsent(slot,k->new ArrayList<>());
+            if(items.size()<4&&items.stream().noneMatch(item->item.match(r.item())==100_000))items.add(r.item());
+        }
+        bySlot.replaceAll((slot,items)->List.copyOf(items));
+        var result=Collections.unmodifiableMap(bySlot);
+        RULES.put(prefs,new RuleCache(List.copyOf(prefs.rules),result));return result;
+    }
     private static boolean read(){try{return !Files.exists(CONFIG)||!Files.readString(CONFIG).trim().equals("false");}catch(Exception e){return true;}}
     static void setting(Screen screen,List<AbstractWidget> widgets,List<int[]> positions){
         var button=Button.builder(Component.literal("Hover hints: "+(HoverSettings.enabled()?"ON":"OFF")),b->{
@@ -47,18 +61,15 @@ final class SlotPreferenceDisplay {
         var player=Minecraft.getInstance().player;if(player==null||EmptySlotGhosts.preview(screen)){PreferenceContextActions.clear(screen);return;}
         var geo=(ContainerScreenAccessor)screen;
         int left=geo.remembertoriesLeft(),top=geo.remembertoriesTop(),draftSlot=SlotPreferenceEditor.slot(screen);
-        var bySlot=new LinkedHashMap<Integer,List<ItemSpec>>();
-        for(var r:store.get().rules)for(int slot:r.slots()){
-            var items=bySlot.computeIfAbsent(slot,k->new ArrayList<>());
-            if(items.size()<4&&items.stream().noneMatch(item->item.match(r.item())==100_000))items.add(r.item());
-        }
-        if(draftSlot>=0)bySlot.put(draftSlot,SlotPreferenceEditor.items(screen));
+        var bySlot=savedRules(store.get());
+        if(draftSlot>=0){bySlot=new LinkedHashMap<>(bySlot);bySlot.put(draftSlot,SlotPreferenceEditor.items(screen));}
+        var slots=InventoryView.slots(player);
         List<ItemSpec> hoverItems=null;int hx=0,hy=0,hoverSlot=-1;
         int retained=PreferenceContextActions.retained(screen,mx,my);
         boolean inPopup=PreferenceContextActions.overPopup(screen,mx,my);
         for(var entry:bySlot.entrySet()){
             var items=entry.getValue();if(items.isEmpty())continue;
-            var slot=InventoryView.slot(player,entry.getKey());if(slot==null)continue;
+            var slot=slots[entry.getKey()];if(slot==null)continue;
             int x=left+slot.x,y=top+slot.y;
             g.fill(x,y+12,x+16,y+16,0xDB342B16);
             for(int i=0;i<items.size();i++){

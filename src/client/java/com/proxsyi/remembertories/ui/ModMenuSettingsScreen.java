@@ -20,7 +20,7 @@ public final class ModMenuSettingsScreen extends Screen {
     }
     private int panelWidth(){return Math.max(90,Math.min(306,width-20));}
     private int left(){return (width-panelWidth())/2;}
-    private int top(){return Math.max(24,height/2-58);}
+    private int top(){return Math.max(24,height/2-(tab==Tab.SORTING?82:58));}
     private Button button(String label,String tooltip,int x,int y,int w,Runnable action){
         var b=addRenderableWidget(Button.builder(Component.literal(label),v->action.run()).bounds(x,y,w,20).build());
         UiTips.set(b,tooltip);return b;
@@ -42,12 +42,21 @@ public final class ModMenuSettingsScreen extends Screen {
         var p=store.get();
         switch(tab){
             case SORTING->{
-                add(p.enabled?"Sorting: ON":"Sorting: OFF","Enable or disable automatic sorting.",0,0,()->{p.enabled=!p.enabled;refreshConfig();});
+                add(p.enabled?"Background: ON":"Background: OFF","Toggle background sorting. The Sort Now key still works when background sorting is off.",0,0,()->{p.enabled=!p.enabled;refreshConfig();});
                 add(switch(p.mode){case AUTO->"Auto (instant)";case INSTANT->"Instant";case DELAYED->"Delayed";},"Choose instant sorting, delayed sorting, or automatic fallback.",0,1,()->{
                     p.mode=InventoryPreferences.Mode.values()[(p.mode.ordinal()+1)%3];refreshConfig();
                 });
-                add("Delay: "+p.delayTicks+" ticks","Increase the interval between delayed sorting actions; wraps after 40 ticks.",1,0,()->{p.delayTicks=p.delayTicks>=40?2:p.delayTicks+1;refreshConfig();});
-                add("Type sorting: "+(TypeSort.enabled()?"ON":"OFF"),"Match compatible armor, weapons, tools and food when exact saved items are unavailable.",1,1,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
+                add("Type sorting: "+(TypeSort.enabled()?"ON":"OFF"),"Match compatible armor, weapons, tools and food when exact saved items are unavailable.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
+                add(p.visibleSort?"Visible sort: ON":"Visible sort: OFF","When pressing the Sort key, use the normal inventory screen and the configured delay. Manual actions interrupt sorting.",1,1,()->{p.visibleSort=!p.visibleSort;refreshConfig();});
+                var delay=new DelayRangeFields(font,p);
+                int w=(panelWidth()-6)/2;
+                delay.min.setRectangle(w,20,left(),top()+84);
+                delay.max.setRectangle(w,20,left()+w+6,top()+84);
+                addRenderableWidget(delay.min);addRenderableWidget(delay.max);
+                button("Apply delay range","Minimum and maximum delay in ticks (2–40). Equal values mean a fixed delay.",left(),top()+108,panelWidth(),()->{
+                    if(!delay.apply(p)){message="Use 2–40 ticks; minimum must not exceed maximum.";return;}
+                    refreshConfig();
+                });
             }
             case DISPLAY->{
                 add(DisplaySettings.label(),"Show settings in both Mod Menu and the inventory, or Mod Menu only.",0,0,()->{DisplaySettings.toggle();rebuildWidgets();});
@@ -56,7 +65,7 @@ public final class ModMenuSettingsScreen extends Screen {
             }
             case PROFILES->{
                 add("Kit: "+(KitSelection.auto()?"Auto":KitSelection.selectedName()),"Return to automatic matching of the closest saved inventory.",0,0,()->{KitSelection.selectAuto();sorter.reset();rebuildWidgets();});
-                add(store.usingScope()?"World/server profile":"Global profile","Choose preferences shared everywhere or scoped to the current world or server.",0,1,()->{store.setScope(!store.usingScope());sorter.reset();rebuildWidgets();}).active=store.hasContext();
+                add(store.usingScope()?"World/server profile":"Global profile","Choose preferences shared everywhere or scoped to the current world or server.",0,1,()->{store.setScope(!store.usingScope());KitSelection.scope(store.scopeKey());sorter.reset();rebuildWidgets();}).active=store.hasContext();
                 add("Global drop: "+(DropPreferences.global()?"ON":"OFF"),"Opt in to automatically dropping items outside enabled saved inventories globally.",1,0,()->{
                     message=DropPreferences.setGlobal(!DropPreferences.global())?"Saved":"Could not save";sorter.reset();rebuildWidgets();
                 });
@@ -67,11 +76,16 @@ public final class ModMenuSettingsScreen extends Screen {
                 }).active=store.hasContext();
             }
         }
-        button("Done","Return to Mod Menu.",left(),top()+86,panelWidth(),this::onClose);
+        button("Done","Return to the previous screen.",left(),top()+(tab==Tab.SORTING?132:86),panelWidth(),this::onClose);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         super.extractRenderState(g,mx,my,delta);g.centeredText(font,title,width/2,Math.max(6,top()-17),0xFFFFFFFF);
-        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+112),0xFFE7D09B);
+        if(tab==Tab.SORTING&&store!=null&&sorter!=null){
+            int w=(panelWidth()-6)/2;
+            g.centeredText(font,"Minimum delay (ticks)",left()+w/2,top()+73,0xFFDADADA);
+            g.centeredText(font,"Maximum delay (ticks)",left()+w+6+w/2,top()+73,0xFFDADADA);
+        }
+        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+(tab==Tab.SORTING?156:112)),0xFFE7D09B);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }

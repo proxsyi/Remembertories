@@ -41,17 +41,34 @@ public final class InventoryPreferences {
         }
     }
 
-    public boolean enabled = true;
+    public boolean enabled = false;
     public boolean ghosts = true;
     public Mode mode = Mode.AUTO;
     public int delayTicks = 5;
+    // Zero is a legacy sentinel: configurations with one delay migrate to a fixed range.
+    public int delayMaxTicks = 0;
+    public boolean visibleSort = false;
+
+    public int delayMinTicks() { return Math.clamp(delayTicks, 2, 40); }
+    public int delayMaxTicks() {
+        return delayMaxTicks <= 0 ? delayMinTicks() : Math.clamp(delayMaxTicks, delayMinTicks(), 40);
+    }
+    public void setDelayRange(int minimum, int maximum) {
+        delayTicks = Math.clamp(minimum, 2, 40);
+        delayMaxTicks = Math.clamp(maximum, delayTicks, 40);
+    }
+    /** A deterministic range, not randomized or simulated player input. */
+    public int delayForStep(long step) {
+        int min=delayMinTicks(), max=delayMaxTicks();
+        return min+(int)Math.floorMod(step,(long)max-min+1);
+    }
     public List<Layout> layouts = new ArrayList<>();
     public List<Rule> rules = new ArrayList<>();
     public Set<Integer> lockedSlots = new HashSet<>();
 
     public void normalize() {
         if (mode == null) mode = Mode.AUTO;
-        delayTicks = Math.clamp(delayTicks, 2, 40);
+        setDelayRange(delayMinTicks(), delayMaxTicks());
         if (layouts == null) layouts = new ArrayList<>();
         if (rules == null) rules = new ArrayList<>();
         if (lockedSlots == null) lockedSlots = new HashSet<>();

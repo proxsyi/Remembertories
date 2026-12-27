@@ -9,17 +9,20 @@ final class ExpandedSnapshot {
         final ItemStack[] snapshots=new ItemStack[41];
         final ItemSpec[] specs=new ItemSpec[41];
         LocalPlayer owner;
+        List<ItemSpec> result;
     }
     static List<ItemSpec> read(InventoryView.SnapshotCache key,LocalPlayer player){
         var s=states.computeIfAbsent(key,k->new State());
-        if(s.owner!=player){s.owner=player;Arrays.fill(s.snapshots,null);}
+        if(s.owner!=player){s.owner=player;Arrays.fill(s.snapshots,null);s.result=null;}
+        boolean changed=s.result==null;
         for(int i=0;i<s.specs.length;i++){
             var stack=InventoryView.stack(player,i);
             if(s.snapshots[i]==null||!ItemStack.isSameItemSameComponents(s.snapshots[i],stack)){
                 s.snapshots[i]=stack.copyWithCount(stack.isEmpty()?0:1);
-                s.specs[i]=InventoryView.spec(player,stack);
+                s.specs[i]=InventoryView.spec(player,stack);changed=true;
             }
         }
-        return List.copyOf(Arrays.asList(s.specs));
+        if(changed)s.result=List.copyOf(Arrays.asList(s.specs));
+        return s.result;
     }
 }

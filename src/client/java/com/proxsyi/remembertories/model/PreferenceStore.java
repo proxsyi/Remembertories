@@ -21,6 +21,9 @@ public final class PreferenceStore {
     }
     private Data data = new Data();
     private String context = "";
+    private Object contextIdentity;
+    private String contextAddress="";
+    private boolean worldContext;
     private boolean unavailable;
 
     public InventoryPreferences get() {
@@ -29,14 +32,17 @@ public final class PreferenceStore {
     public boolean unavailable() { return unavailable; }
     public boolean hasContext() { return !context.isEmpty(); }
     public boolean usingScope() { return hasContext() && data.useScoped.contains(context) && data.scoped.containsKey(context); }
+    public String scopeKey(){return usingScope()?context:"global";}
+    public String scopeLabel(){return usingScope()?(worldContext?"World saves":"Server saves"):"Global saves";}
 
     public void setScope(boolean local) {
         if (!hasContext() || unavailable) return;
         if (local) {
             data.scoped.computeIfAbsent(context, k -> {
-                // Start with a copy of global preferences; the user may edit independently.
+                // Inherit settings, but keep new local saved inventories separate.
                 var copy = gson.fromJson(gson.toJson(data.global),InventoryPreferences.class);
                 copy.normalize();
+                copy.layouts.clear();
                 return copy;
             });
             data.useScoped.add(context);
@@ -46,18 +52,20 @@ public final class PreferenceStore {
 
     /** Returns true only when the world/server identity changed. Persist a hash, not an address/path. */
     public boolean updateContext(Minecraft client) {
-        String key = "";
+        var world=client.getSingleplayerServer();
+        var server=world==null?client.getCurrentServer():null;
+        Object identity=world!=null?world:server;
+        String address=server==null?"":server.ip;
+        if(identity==contextIdentity&&Objects.equals(address,contextAddress))return false;
+        String key="";
         try {
-            if (client.getSingleplayerServer()!=null)
-                key="world:"+client.getSingleplayerServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
-            else if (client.getCurrentServer()!=null)
-                key="server:"+client.getCurrentServer().ip.trim().toLowerCase(Locale.ROOT);
-            if(!key.isEmpty()) key=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(key.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception e) { key=""; }
-        if(context.equals(key)) return false;
-        context=key;
-        return true;
+            if(world!=null)key="world:"+world.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+            else if(server!=null)key="server:"+address.trim().toLowerCase(Locale.ROOT);
+            if(!key.isEmpty())key=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)));
+        }catch(Exception ignored){}
+        contextIdentity=identity;contextAddress=address;worldContext=world!=null;
+        if(context.equals(key))return false;
+        context=key;return true;
     }
 
     public void load() {

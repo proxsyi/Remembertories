@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 
 final class KitControls {
-    static void add(Screen s,List<AbstractWidget> widgets,List<int[]> positions,PreferenceStore store,BackgroundSorter sorter,String name){
+    static void add(Screen s,List<AbstractWidget> widgets,List<int[]> positions,PreferenceStore store,BackgroundSorter sorter,String name,int row){
         var b=Button.builder(Component.literal(label(name)),v->{
             if(!KitSelection.auto()&&name.equals(KitSelection.selectedName()))KitSelection.selectAuto();
             else KitSelection.select(name);
@@ -17,7 +17,7 @@ final class KitControls {
             UiTips.set(v,explanation(name,store));
         }).bounds(0,0,100,20).build();
         UiTips.set(b,explanation(name,store));
-        widgets.add(b);positions.add(new int[]{0,110,100,20});Screens.getWidgets(s).add(b);
+        widgets.add(b);positions.add(new int[]{0,row,100,20});Screens.getWidgets(s).add(b);
     }
     private static String label(String name){
         return KitSelection.auto()?"Kit: Auto":name.equals(KitSelection.selectedName())?"Kit: Selected":"Use this kit";

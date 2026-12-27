@@ -6,45 +6,59 @@ import com.proxsyi.remembertories.model.*;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.level.storage.LevelResource;
-import java.security.MessageDigest;
-import java.nio.charset.StandardCharsets;
 import net.minecraft.world.item.ItemStack;
 final class TypeSortUpgrade {
-    private static String lastRaw="",lastHash="global";
-    static void scope(Minecraft client,PreferenceStore store){
-        String raw="";
-        if(store.usingScope()){
-            if(client.getSingleplayerServer()!=null)raw="world:"+client.getSingleplayerServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
-            else if(client.getCurrentServer()!=null)raw="server:"+client.getCurrentServer().ip.trim().toLowerCase(Locale.ROOT);
-        }
-        if(!raw.equals(lastRaw)){
-            lastRaw=raw;lastHash="global";
-            try{if(!raw.isEmpty())lastHash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8)));}catch(Exception ignored){}
-        }
-        KitSelection.scope(lastHash);
+    private static boolean configured;
+    private static final Map<InventoryPreferences,Scan> SCANS=new WeakHashMap<>();
+    private static final class Scan {
+        InventoryPreferences.Layout[] layouts=new InventoryPreferences.Layout[0];
+        InventoryPreferences.Rule[] rules=new InventoryPreferences.Rule[0];
     }
+    static void scope(Minecraft client,PreferenceStore store){KitSelection.scope(store.scopeKey());}
     static boolean migrate(LocalPlayer player, InventoryPreferences p){
-        var path=FabricLoader.getInstance().getConfigDir();
-        TypeSort.configure(path.resolve("remembertories-types.txt"));
-        KitSelection.configure(path.resolve("remembertories-kit.txt"));
+        if(!configured){
+            var path=FabricLoader.getInstance().getConfigDir();
+            TypeSort.configure(path.resolve("remembertories-types.txt"));
+            KitSelection.configure(path.resolve("remembertories-kit.txt"));
+            configured=true;
+        }
         if(player==null)return false;
+        var scan=SCANS.computeIfAbsent(p,k->new Scan());
+        if(scan.layouts.length!=p.layouts.size())scan.layouts=new InventoryPreferences.Layout[p.layouts.size()];
+        if(scan.rules.length!=p.rules.size())scan.rules=new InventoryPreferences.Rule[p.rules.size()];
         boolean changed=false;
         for(int j=0;j<p.layouts.size();j++){
             var layout=p.layouts.get(j);
-            var slots=new ArrayList<>(layout.slots());
-            boolean modified=slots.size()!=41;
-            while(slots.size()<41)slots.add(ItemSpec.EMPTY);
-            for(int i=0;i<slots.size();i++){
-                var original=slots.get(i);
-                var next=classify(player,original);
-                if(!next.equals(original)){slots.set(i,next);modified=true;}
+            if(scan.layouts[j]==layout)continue;
+            ArrayList<ItemSpec> slots=null;
+            var originalSlots=layout.slots();
+            if(originalSlots.size()<InventoryPreferences.SLOT_COUNT){
+                slots=new ArrayList<>(originalSlots);
+                while(slots.size()<InventoryPreferences.SLOT_COUNT)slots.add(ItemSpec.EMPTY);
             }
-            if(modified){p.layouts.set(j,new InventoryPreferences.Layout(layout.name(),slots,layout.enabled()));changed=true;}
+            for(int i=0;i<originalSlots.size();i++){
+                var original=originalSlots.get(i);
+                var next=classify(player,original);
+                if(!next.equals(original)){
+                    if(slots==null)slots=new ArrayList<>(originalSlots);
+                    slots.set(i,next);
+                }
+            }
+            if(slots!=null){
+                layout=new InventoryPreferences.Layout(layout.name(),slots,layout.enabled());
+                p.layouts.set(j,layout);changed=true;
+            }
+            scan.layouts[j]=layout;
         }
         for(int i=0;i<p.rules.size();i++){
-            var rule=p.rules.get(i);var next=classify(player,rule.item());
-            if(!next.equals(rule.item())){p.rules.set(i,new InventoryPreferences.Rule(next,rule.condition(),rule.trigger(),rule.slots()));changed=true;}
+            var rule=p.rules.get(i);
+            if(scan.rules[i]==rule)continue;
+            var next=classify(player,rule.item());
+            if(!next.equals(rule.item())){
+                rule=new InventoryPreferences.Rule(next,rule.condition(),rule.trigger(),rule.slots());
+                p.rules.set(i,rule);changed=true;
+            }
+            scan.rules[i]=rule;
         }
         return changed;
     }

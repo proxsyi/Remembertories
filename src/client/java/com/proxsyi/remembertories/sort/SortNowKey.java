@@ -3,6 +3,7 @@ package com.proxsyi.remembertories.sort;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.proxsyi.remembertories.RemembertoriesClient;
 import com.proxsyi.remembertories.ui.PreviewMode;
+import com.proxsyi.remembertories.ui.InventoryControls;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.*;
 import net.fabricmc.loader.api.FabricLoader;
@@ -20,6 +21,7 @@ public final class SortNowKey {
     private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("remembertories-sort-key.txt");
     private static final Map<BackgroundSorter,Boolean> RUNS=new WeakHashMap<>();
     private static final Map<Screen,Button> CAPTURE=new WeakHashMap<>();
+    private static final Set<BackgroundSorter> INTERRUPTED=Collections.newSetFromMap(new WeakHashMap<>());
     private static KeyMapping mapping;
     private static boolean late,previousDown;
     private SortNowKey(){}
@@ -36,7 +38,16 @@ public final class SortNowKey {
     }
     public static void attach(Screen screen,RemembertoriesClient controller,BackgroundSorter sorter){
         register();
+        ScreenMouseEvents.beforeMouseClick(screen).register((s,event)->interruptIfActive(sorter));
+        ScreenMouseEvents.beforeMouseRelease(screen).register((s,event)->interruptIfActive(sorter));
+        ScreenMouseEvents.beforeMouseDrag(screen).register((s,event,dx,dy)->interruptIfActive(sorter));
+        ScreenMouseEvents.beforeMouseScroll(screen).register((s,mouseX,mouseY,horizontal,vertical)->interruptIfActive(sorter));
         ScreenKeyboardEvents.allowKeyPress(screen).register((s,event)->{
+            if(active(sorter)){
+                interruptIfActive(sorter);
+                // B cancels; every other key keeps its ordinary behavior.
+                return !mapping.matches(event);
+            }
             Button capture=CAPTURE.remove(s);
             if(capture!=null){
                 if(event.key()!=InputConstants.KEY_ESCAPE){
@@ -47,7 +58,7 @@ public final class SortNowKey {
                 }
                 capture.setMessage(Component.literal("Sort key: "+mapping.getTranslatedKeyMessage().getString()));return false;
             }
-            if(s.getFocused() instanceof EditBox edit&&edit.isFocused())return true;
+            if(InventoryControls.editing(s)||s.getFocused() instanceof EditBox edit&&edit.isFocused())return true;
             if(!mapping.matches(event))return true;
             PreviewMode.set(controller,false);
             request(sorter);return false;
@@ -64,7 +75,14 @@ public final class SortNowKey {
         widgets.add(b);positions.add(new int[]{0,202,100,20});
         Screens.getWidgets(screen).add(b);
     }
-    private static void request(BackgroundSorter sorter){RUNS.put(sorter,true);}
+    private static void request(BackgroundSorter sorter){
+        if(active(sorter)){interruptIfActive(sorter);return;}
+        RUNS.put(sorter,true);
+    }
+    private static void interruptIfActive(BackgroundSorter sorter){
+        if(active(sorter))INTERRUPTED.add(sorter);
+    }
+    static boolean interrupted(BackgroundSorter sorter){return INTERRUPTED.remove(sorter);}
     public static void poll(BackgroundSorter sorter,Minecraft client){
         register();
         if(client.gui.screen()!=null){while(mapping.consumeClick()){}previousDown=false;return;}
@@ -76,5 +94,10 @@ public final class SortNowKey {
     public static boolean start(BackgroundSorter sorter){
         if(Boolean.TRUE.equals(RUNS.get(sorter))){RUNS.put(sorter,false);return true;}return false;
     }
-    public static void finish(BackgroundSorter sorter){RUNS.remove(sorter);}
+    public static void finish(BackgroundSorter sorter){
+        RUNS.remove(sorter);INTERRUPTED.remove(sorter);VisibleSort.cancel(sorter);
+    }
+    static void complete(BackgroundSorter sorter,Minecraft client){
+        RUNS.remove(sorter);INTERRUPTED.remove(sorter);VisibleSort.complete(sorter,client);
+    }
 }

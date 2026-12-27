@@ -38,8 +38,9 @@ public final class EmptySlotGhosts {
         var geo=(ContainerScreenAccessor)screen;
         int left=geo.remembertoriesLeft(),top=geo.remembertoriesTop();
         boolean cleared=false;
+        var slots=InventoryView.slots(player);
         for(var item:items.entrySet()){
-            var slot=InventoryView.slot(player,item.getKey());
+            var slot=slots[item.getKey()];
             if(slot==null||!slot.getItem().isEmpty()||slot.getNoItemIcon()==null)continue;
             if(!cleared){g.nextStratum();cleared=true;}
             slotBackground(g,left,top,slot);

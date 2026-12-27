@@ -2,7 +2,7 @@
 
 Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.
 
-**Default sort key: B** (rebind it in Minecraft Controls). Press it in or out of your inventory to sort immediately.
+**Default sort key: B** (rebind it in Minecraft Controls). Press it in or out of your inventory to sort. Background sorting is off by default for new installs.
 
 ## Setup
 
@@ -12,7 +12,7 @@ Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://mod
 2. Place the JAR in your Minecraft `mods` folder.
 3. Open your inventory and use Remembertories' controls.
 
-[Mod Menu](https://modrinth.com/mod/modmenu) is supported but optional. Settings appear there by default when installed; you can enable them in the inventory from the Display tab. Without Mod Menu, settings remain accessible in your inventory.
+[Mod Menu](https://modrinth.com/mod/modmenu) is supported but optional. The quick settings gear at the top left of your inventory opens the settings screen, even without Mod Menu.
 
 ## How to use
 
@@ -20,17 +20,19 @@ Open your player inventory to access Remembertories.
 
 | Control | Action |
 | --- | --- |
-| **Save** | Arrange your items, click Save, enter a name, then confirm. |
+| **New Profile** | Arrange your items, choose New Profile, enter a name, then Save. |
+| **Save Profile** | Update the selected profile with your current inventory and name. |
 | **Prefer** | Select a destination slot, choose up to four items or item types in priority order, then click Done. Right-click a preferred slot to clear it. |
 | **Lock** | Select slots to lock or unlock, then click Done. Red slots cannot be moved into or out of by the sorter. |
-| **+ / −** | Expand or collapse the Saves, Rules and optional Settings panels. Core controls remain visible. |
+| **+ / −** | Expand or collapse the extra inventory panels. Core controls remain visible. |
 | **Saves** | Browse, rename, delete or reorder saved inventories, preview them, and enable sorting for each. |
 | **Kit** | Auto matches your closest saved kit. Select a kit manually in Saves; click the selected kit again to return to Auto. |
 | **‹ / ›** | Browse saved layouts in Saves, or cycle active kits with the manual inventory arrows. |
 | **Preview** | Show the saved layout without changing your actual items. Click Stop or an inventory slot to exit. |
 | **Rules** | Add, edit, prioritize or delete preferred-item rules and set item-presence conditions. |
 | **B** | Sort now, in or out of the inventory; rebind in Minecraft Controls. |
-| **Settings** | Open Mod Menu to adjust sorting speed, profiles, type sorting, display settings and auto-drop. |
+| **Settings** | Open the gear or Mod Menu to adjust background sorting, delay range, visible sorting, profiles and display settings. |
+| **Scope** | Switch between global saves and the current world or server’s own saves. |
 
 Auto-drop is **off by default**. Enable it only when you want items outside your saved loadouts dropped.
 
@@ -70,7 +72,7 @@ Collapse the extra panels to keep only the core inventory controls and manual ki
 <details>
 <summary><strong>Automatic sorting</strong></summary>
 
-Items return to their remembered slots as you collect or use them. Choose Instant, Delayed (adjustable tick delay), or Auto, which starts instantly and falls back to delayed sorting after repeated rejected moves. Type sorting matches compatible food, weapons, tools and armor, using material and enchantment ranking.
+Press B to sort. Enable background sorting to return items to their remembered slots as you collect or use them. Choose Instant, Delayed (editable minimum and maximum delay in game ticks), or Auto. Visible sorting opens your normal inventory on a manual sort and uses the configured delay. Server restrictions still apply. Type sorting matches compatible food, weapons, tools and armor using material and enchantment ranking.
 
 ![Sorting options in Mod Menu](docs/screenshots/mod-menu-sorting.png)
 
@@ -88,7 +90,7 @@ Choose whether settings appear in the inventory or only in Mod Menu. Toggle ghos
 <details>
 <summary><strong>Profiles & auto-drop</strong></summary>
 
-Use global preferences or separate settings for each world or server. Optionally enable auto-drop for items outside your enabled saved inventories. Auto-drop is off by default.
+Use global saves or separate saved profiles for each world or server. New scopes start with no saved profiles. Optionally enable auto-drop for items outside your enabled saved inventories. Auto-drop is off by default.
 
 ![Profile and auto-drop settings in Mod Menu](docs/screenshots/mod-menu-profiles.png)
 

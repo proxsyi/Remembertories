@@ -60,6 +60,20 @@ public final class InventoryView {
     public static int actualIndex(int logical) { return logical==OFFHAND?Inventory.SLOT_OFFHAND:logical>OFFHAND?logical-1:logical; }
     public static ItemStack stack(LocalPlayer player, int logical) { return player.getInventory().getItem(actualIndex(logical)); }
 
+    /** Fresh, bounded mapping for one draw/click; ambiguous slots remain unavailable. */
+    public static Slot[] slots(LocalPlayer player){
+        var result=new Slot[SLOT_COUNT];
+        var ambiguous=new boolean[SLOT_COUNT];
+        for(var slot:player.inventoryMenu.slots){
+            if(slot.container!=player.getInventory())continue;
+            int raw=slot.getContainerSlot();
+            int index=raw==Inventory.SLOT_OFFHAND?OFFHAND:raw>=36&&raw<40?raw+1:raw>=0&&raw<36?raw:-1;
+            if(index<0||index>=SLOT_COUNT||ambiguous[index])continue;
+            if(result[index]!=null){result[index]=null;ambiguous[index]=true;}
+            else result[index]=slot;
+        }
+        return result;
+    }
     public static Slot slot(LocalPlayer player, int index) {
         if (index < 0 || index >= SLOT_COUNT) return null;
         Slot found = null;

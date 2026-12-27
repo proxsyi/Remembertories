@@ -19,14 +19,16 @@ public final class EquipmentQuality {
         return -1;
     }
     public static int ranking(ItemSpec item){
-        int tier=material(item.id(),item.tags()),ench=0,stats=0;
+        int tier=-1,ench=0,stats=0;
+        boolean explicitTier=false;
         for(String tag:item.tags()){
             try{
-                if(tag.startsWith(PREFIX+"tier/"))tier=Integer.parseInt(tag.substring((PREFIX+"tier/").length()));
+                if(tag.startsWith(PREFIX+"tier/")){tier=Integer.parseInt(tag.substring((PREFIX+"tier/").length()));explicitTier=true;}
                 else if(tag.startsWith(PREFIX+"enchant/"))ench=Integer.parseInt(tag.substring((PREFIX+"enchant/").length()));
                 else if(tag.startsWith(PREFIX+"stats/"))stats=Integer.parseInt(tag.substring((PREFIX+"stats/").length()));
             }catch(NumberFormatException ignored){}
         }
+        if(!explicitTier)tier=material(item.id(),item.tags());
         if(tier<0)tier=Math.clamp(stats,0,100);
         // Tier has decisive priority; meaningful enchantment levels break ties.
         return Math.clamp(tier,0,100)*60+Math.clamp(ench,0,59);

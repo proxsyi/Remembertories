@@ -48,12 +48,13 @@ public final class TypeSort {
     }
     public static int score(ItemSpec desired,ItemSpec actual,int slot){
         if(desired.empty()||actual.empty())return 0;
+        boolean selector=isSelector(desired);
+        int exact=selector?0:desired.match(actual);
+        if(exact>=100_000)return exact;
         String category=category(desired),other=category(actual);
         boolean equipment=category.startsWith("armor")||category.equals("weapons")||category.equals("tools");
         int rank=equipment?EquipmentQuality.ranking(actual):0;
-        if(isSelector(desired))return accepts(category,other,slot)?10_000+rank:0;
-        int exact=desired.match(actual);
-        if(exact>=100_000)return exact;
+        if(selector)return accepts(category,other,slot)?10_000+rank:0;
         if(exact>=50_000)return exact+rank;
         if(exact>0)return 20_000+rank+Math.min(1000,exact-1000);
         if(enabled&&(slot<9||slot>=36)&&accepts(category,other,slot))return 2_000+rank;

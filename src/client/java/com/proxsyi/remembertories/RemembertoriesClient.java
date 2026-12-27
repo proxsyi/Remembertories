@@ -54,15 +54,14 @@ public final class RemembertoriesClient implements ClientModInitializer {
             int top = geometry.remembertoriesTop();
             int right = left + geometry.remembertoriesWidth();
             int bottom=0;
-            for(int i=0;i<InventoryPreferences.SLOT_COUNT;i++){
-                var slot=InventoryView.slot(client.player,i);
+            for(var slot:InventoryView.slots(client.player)){
                 if(slot!=null)bottom=Math.max(bottom,slot.y+16);
             }
             int buttonY=Math.clamp(top+bottom+5,0,Math.max(0,height-20));
             int menuX = Math.clamp(left, 0, Math.max(0, width - 176));
             var widgets = Screens.getWidgets(screen);
             int firstIndex=widgets.size();
-            widgets.add(Button.builder(Component.literal("Save inventory"), b ->
+            widgets.add(Button.builder(Component.literal("Save Profile"), b ->
                 InventoryControls.save(client,screen,this))
                 .bounds(menuX, buttonY, 84, 20).build());
             widgets.add(Button.builder(Component.literal("Saved inventories"), b ->
@@ -80,28 +79,29 @@ public final class RemembertoriesClient implements ClientModInitializer {
             EmptySlotGhosts.attach(screen);
             PreviewOverlay.attach(screen);
             PreviewInput.attach(screen,this);
+            var lastLayout=new InventoryPreferences.Layout[1];
+            var lastItems=new java.util.concurrent.atomic.AtomicReference<Map<Integer,ItemSpec>>(Map.of());
             ScreenEvents.afterBackground(screen).register((current, graphics, mouseX, mouseY, delta) -> {
                 if (client.player == null) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
                 int shown=PreviewMode.active(this)?preview:KitSelection.current(store);
                 if(shown<0||shown>=store.get().layouts.size())shown=-1;
                 String title=shown<0?"":store.get().layouts.get(shown).name()+"  ("+(shown+1)+"/"+store.get().layouts.size()+")";
                 if ((!store.get().ghosts && !PreviewMode.active(this)) || shown<0) { PreviewOverlay.clear(current); EmptySlotGhosts.clear(current); return; }
-                Map<Integer,ItemSpec> layout;
-                if (shown < 0) {
-                    layout = Map.of();
-                } else {
-                    layout = new LinkedHashMap<>();
-                    var remembered = store.get().layouts.get(shown);
-                    for (int i = 0; i < remembered.slots().size(); i++)
-                        if (!remembered.slots().get(i).empty()) layout.put(i, remembered.slots().get(i));
+                var remembered=store.get().layouts.get(shown);
+                if(lastLayout[0]!=remembered){
+                    var updated=new LinkedHashMap<Integer,ItemSpec>();
+                    for(int i=0;i<remembered.slots().size();i++)if(!remembered.slots().get(i).empty())updated.put(i,remembered.slots().get(i));
+                    lastItems.set(Collections.unmodifiableMap(updated));lastLayout[0]=remembered;
                 }
+                Map<Integer,ItemSpec> layout=lastItems.get();
                 int actualLeft = geometry.remembertoriesLeft(), actualTop = geometry.remembertoriesTop();
                 if(PreviewMode.active(this)) PreviewOverlay.update(current,actualLeft,actualTop,geometry.remembertoriesWidth(),title,layout,client.player);
                 else PreviewOverlay.clear(current);
                 EmptySlotGhosts.update(current,layout,PreviewMode.active(this));
                 if(PreviewMode.active(this))return;
+                var slots=InventoryView.slots(client.player);
                 for (var entry : layout.entrySet()) {
-                    var slot = InventoryView.slot(client.player, entry.getKey());
+                    var slot = slots[entry.getKey()];
                     if (slot == null || (slot.getItem().isEmpty()&&slot.getNoItemIcon()!=null)) continue;
                     PreviewPulse.draw(graphics, entry.getValue(), actualLeft + slot.x, actualTop + slot.y,PreviewMode.active(this));
                 }
