@@ -73,7 +73,7 @@ public final class BackgroundSorter {
             correction(player);
             return;
         }
-        if (ticks < notBefore || System.nanoTime()<delayUntilNanos) return;
+        if (ticks < notBefore || System.nanoTime()<delayUntilNanos || !VisibleSort.ready(this)) return;
         boolean delayed = VisibleSort.active(this) || preferences.mode == InventoryPreferences.Mode.DELAYED ||
                 (preferences.mode == InventoryPreferences.Mode.AUTO && fallback);
         if (!actions.isEmpty()) {
@@ -165,6 +165,7 @@ public final class BackgroundSorter {
         // Supported client game-mode action: server remains authoritative over the real menu.
         client.gameMode.handleContainerInput(player.inventoryMenu.containerId, slot.index,
                 InventoryView.actualIndex(action.hotbar()), ContainerInput.SWAP, player);
+        if(visible)VisibleSort.clicked(this,slot);
         ManualOverrides.ownAction(this,player);
         if (!matches(player, expected)) { correction(player); return; }
         if(visible&&!VisibleSort.point(this,client,hotbar)){cancel();SortNowKey.finish(this);return;}

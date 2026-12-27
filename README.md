@@ -96,7 +96,7 @@ Your manual inventory changes take priority over automatic sorting.
 - With [Mod Menu](https://modrinth.com/mod/modmenu), open **Mods → Remembertories → Settings → Sorting**. Toggle **Background: ON / OFF** (off by default).
 - Click the sorting mode to cycle between **Instant**, **Delayed**, and **Auto** (instant with delayed fallback).
 - Enter the minimum and maximum delay in milliseconds (defaults: **20 ms–500 ms**). Valid edits apply automatically. Moves occur on Minecraft’s client ticks.
-- **Visible sort is on by default.** Press B to open your inventory, visibly swap items without dropping them, then close it. Turn off **Visible sort** in the Sorting tab to sort without opening the inventory.
+- **Visible sort is on by default.** Press B to open your inventory, smoothly move the cursor between slots, show click feedback, and swap items without dropping them, then close it. Turn off **Visible sort** in the Sorting tab to sort without opening the inventory.
 - Turn **Type sorting** on to match suitable armor, weapons, tools and food when an exact remembered item is unavailable.
 
 ![Sorting options in Mod Menu](docs/screenshots/mod-menu-sorting.png)

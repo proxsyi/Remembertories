@@ -80,7 +80,7 @@ public final class SortNowKey {
         RUNS.put(sorter,true);
     }
     private static void interruptIfActive(BackgroundSorter sorter){
-        if(active(sorter))INTERRUPTED.add(sorter);
+        if(active(sorter)){INTERRUPTED.add(sorter);VisibleSort.interrupt(sorter);}
     }
     static boolean interrupted(BackgroundSorter sorter){return INTERRUPTED.remove(sorter);}
     public static void poll(BackgroundSorter sorter,Minecraft client){

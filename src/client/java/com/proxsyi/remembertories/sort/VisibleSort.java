@@ -3,22 +3,27 @@ package com.proxsyi.remembertories.sort;
 import java.util.*;
 import com.proxsyi.remembertories.mixin.ContainerScreenAccessor;
 import com.proxsyi.remembertories.mixin.MousePositionAccessor;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 
-/** User-triggered inventory UI: visible cursor feedback, ordinary menu swaps only. */
+/** User-triggered visual feedback for ordinary, non-dropping menu swaps. */
 final class VisibleSort {
+    private static final long MOVE_NANOS=150_000_000L, CLICK_NANOS=180_000_000L;
     private static final class Run {
         final LocalPlayer owner;
         final InventoryScreen screen;
-        Slot pointed;
-        double x,y;
-        boolean cursorOwned;
+        Slot pointed,target,clicked;
+        double x,y,fromX,fromY,toX,toY;
+        long movementStart,clickTime;
+        boolean cursorOwned,moving,interrupted;
         Run(LocalPlayer owner,InventoryScreen screen){this.owner=owner;this.screen=screen;}
     }
-    private static final Map<BackgroundSorter, Run> RUNS=new WeakHashMap<>();
+    private static final Map<BackgroundSorter,Run> RUNS=new WeakHashMap<>();
+    private static final Set<InventoryScreen> HOOKED=Collections.newSetFromMap(new WeakHashMap<>());
     static boolean begin(BackgroundSorter sorter,Minecraft client,boolean requestedVisible){
         if(!requestedVisible)return true;
         var player=client.player;
@@ -26,48 +31,79 @@ final class VisibleSort {
                 player.containerMenu!=player.inventoryMenu||!player.inventoryMenu.getCarried().isEmpty()||
                 player.isUsingItem())return false;
         var current=client.gui.screen();
-        if(current instanceof InventoryScreen inventory){
-            RUNS.put(sorter,new Run(player,inventory));
-            return true;
-        }
-        if(current!=null)return false;
-        var inventory=new InventoryScreen(player);
+        if(current!=null&&!(current instanceof InventoryScreen))return false;
+        var inventory=current instanceof InventoryScreen inv?inv:new InventoryScreen(player);
         RUNS.put(sorter,new Run(player,inventory));
-        client.gui.setScreen(inventory);
-        return client.gui.screen()==inventory;
+        if(current!=inventory)client.gui.setScreen(inventory);
+        if(client.gui.screen()!=inventory){RUNS.remove(sorter);return false;}
+        if(HOOKED.add(inventory)){
+            ScreenEvents.afterForeground(inventory).register((s,g,mx,my,d)->render(sorter,client,g));
+            ScreenEvents.remove(inventory).register(s->HOOKED.remove(inventory));
+        }
+        return true;
     }
     static boolean active(BackgroundSorter sorter){return RUNS.containsKey(sorter);}
     static boolean valid(BackgroundSorter sorter,Minecraft client){
         var run=RUNS.get(sorter);
-        return run==null||run.owner==client.player&&run.screen==client.gui.screen()&&run.owner.isAlive()&&client.isWindowActive();
+        return run==null||!run.interrupted&&run.owner==client.player&&run.screen==client.gui.screen()&&run.owner.isAlive()&&client.isWindowActive();
     }
-    /** Point at a real slot before sending its ordinary hotbar/offhand swap. */
+    static boolean ready(BackgroundSorter sorter){var run=RUNS.get(sorter);return run==null||!run.moving;}
+    static void interrupt(BackgroundSorter sorter){var run=RUNS.get(sorter);if(run!=null)run.interrupted=true;}
+    /** Animate the native cursor on render frames before allowing the menu action. */
     static boolean point(BackgroundSorter sorter,Minecraft client,Slot slot){
         var run=RUNS.get(sorter);
         if(run==null)return true;
         var window=client.getWindow();
-        if(!valid(sorter,client)||!window.isFocused()||client.mouseHandler.isMouseGrabbed())return false;
+        if(!valid(sorter,client)||!window.isFocused()||client.mouseHandler.isMouseGrabbed()||!pointerStillOwned(sorter,client))return false;
+        if(run.moving&&run.target==slot||!run.moving&&run.pointed==slot)return true;
         var g=(ContainerScreenAccessor)run.screen;
-        double gx=g.remembertoriesLeft()+slot.x+8.0, gy=g.remembertoriesTop()+slot.y+8.0;
+        double gx=g.remembertoriesLeft()+slot.x+8.0,gy=g.remembertoriesTop()+slot.y+8.0;
         if(gx<0||gy<0||gx>=window.getGuiScaledWidth()||gy>=window.getGuiScaledHeight())return false;
-        double x=gx*window.getScreenWidth()/window.getGuiScaledWidth();
-        double y=gy*window.getScreenHeight()/window.getGuiScaledHeight();
-        run.x=x;run.y=y;run.pointed=slot;run.cursorOwned=true;
-        NativeCursor.point(window,x,y);
-        // Some native window backends do not emit a mouse-moved callback after a warp.
-        // Synchronize hover feedback without fabricating a click or keypress.
-        var mouse=(MousePositionAccessor)client.mouseHandler;
-        mouse.remembertoriesX(x);mouse.remembertoriesY(y);
-        return true;
+        var position=NativeCursor.position(window);
+        if(position[0]<0||position[1]<0||position[0]>=window.getScreenWidth()||position[1]>=window.getScreenHeight())return false;
+        run.x=run.fromX=position[0];run.y=run.fromY=position[1];
+        run.toX=gx*window.getScreenWidth()/window.getGuiScaledWidth();
+        run.toY=gy*window.getScreenHeight()/window.getGuiScaledHeight();
+        run.target=slot;run.pointed=null;run.movementStart=System.nanoTime();
+        run.cursorOwned=true;run.moving=true;return true;
     }
     static boolean pointed(BackgroundSorter sorter,Slot slot){
-        var run=RUNS.get(sorter);return run!=null&&run.pointed==slot;
+        var run=RUNS.get(sorter);return run!=null&&!run.moving&&run.pointed==slot;
     }
-    /** Never retake a pointer the player has moved while the sorter was waiting. */
     static boolean pointerStillOwned(BackgroundSorter sorter,Minecraft client){
         var run=RUNS.get(sorter);
-        if(run==null||!run.cursorOwned)return true;
-        return NativeCursor.at(client.getWindow(),run.x,run.y);
+        return run==null||!run.cursorOwned||NativeCursor.at(client.getWindow(),run.x,run.y);
+    }
+    static void clicked(BackgroundSorter sorter,Slot slot){
+        var run=RUNS.get(sorter);
+        if(run!=null){run.clicked=slot;run.clickTime=System.nanoTime();}
+    }
+    private static void render(BackgroundSorter sorter,Minecraft client,GuiGraphicsExtractor graphics){
+        var run=RUNS.get(sorter);if(run==null)return;
+        if(!valid(sorter,client)||!client.getWindow().isFocused()||client.mouseHandler.isMouseGrabbed()||!pointerStillOwned(sorter,client)){
+            run.interrupted=true;return;
+        }
+        long now=System.nanoTime();
+        if(run.moving){
+            double t=Math.clamp((now-run.movementStart)/(double)MOVE_NANOS,0,1);
+            // Fixed cubic easing makes the UI transition readable, not a simulated user.
+            double ease=t*t*(3-2*t);
+            run.x=run.fromX+(run.toX-run.fromX)*ease;
+            run.y=run.fromY+(run.toY-run.fromY)*ease;
+            NativeCursor.point(client.getWindow(),run.x,run.y);
+            var mouse=(MousePositionAccessor)client.mouseHandler;
+            mouse.remembertoriesX(run.x);mouse.remembertoriesY(run.y);
+            if(t>=1){run.moving=false;run.pointed=run.target;}
+        }
+        if(run.clicked!=null&&now-run.clickTime<CLICK_NANOS){
+            var g=(ContainerScreenAccessor)run.screen;
+            int x=g.remembertoriesLeft()+run.clicked.x,y=g.remembertoriesTop()+run.clicked.y;
+            int alpha=(int)(160*(1-(now-run.clickTime)/(double)CLICK_NANOS));
+            int color=(alpha<<24)|0xFFFFFF;
+            graphics.nextStratum();
+            graphics.fill(x-1,y-1,x+17,y+1,color);graphics.fill(x-1,y+15,x+17,y+17,color);
+            graphics.fill(x-1,y+1,x+1,y+15,color);graphics.fill(x+15,y+1,x+17,y+15,color);
+        }
     }
     static void cancel(BackgroundSorter sorter){RUNS.remove(sorter);}
     static void complete(BackgroundSorter sorter,Minecraft client){
