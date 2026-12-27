@@ -72,7 +72,7 @@ Collapse the extra panels to keep only the core inventory controls and manual ki
 <details>
 <summary><strong>Automatic sorting</strong></summary>
 
-Press B to sort. Enable background sorting to return items to their remembered slots as you collect or use them. Choose Instant, Delayed (editable minimum and maximum delay in game ticks), or Auto. Visible sorting opens your normal inventory on a manual sort and uses the configured delay. Server restrictions still apply. Type sorting matches compatible food, weapons, tools and armor using material and enchantment ranking.
+Press B to sort. Enable background sorting to return items to their remembered slots as you collect or use them. Choose Instant, Delayed (editable minimum and maximum delay in game ticks), or Auto. Visible sorting opens your normal inventory, moves the cursor between slots, uses non-dropping swaps with the configured delay, and closes the inventory once complete. Move the mouse or press a key to interrupt it. Server restrictions still apply. Type sorting matches compatible food, weapons, tools and armor using material and enchantment ranking.
 
 ![Sorting options in Mod Menu](docs/screenshots/mod-menu-sorting.png)
 

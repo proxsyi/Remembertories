@@ -54,7 +54,7 @@ public final class BackgroundSorter {
                 SortNowKey.finish(this);return;
             }
         }
-        if(!VisibleSort.valid(this,client)){cancel();SortNowKey.finish(this);return;}
+        if(!VisibleSort.valid(this,client)||!VisibleSort.pointerStillOwned(this,client)){cancel();SortNowKey.finish(this);return;}
         if (ManualOverrides.observe(this,client)) { cancel(); SortNowKey.finish(this); notBefore=ticks+1; return; }
         if (RetryGuard.first(this) && actions.isEmpty() && expected.isEmpty()) {
             fallback = false; paused = false; RetryGuard.begin(this, Map.of());
@@ -137,7 +137,7 @@ public final class BackgroundSorter {
 
     private void sendOne(Minecraft client, LocalPlayer player, boolean delayed) {
         if (!matches(player, expected)) { correction(player); return; }
-        Click action = actions.remove();
+        Click action = actions.peek();
         Slot slot = InventoryView.slot(player, action.inventorySlot());
         Slot hotbar = InventoryView.slot(player, action.hotbar());
         if (slot == null || hotbar == null || !slot.mayPickup(player) || !hotbar.mayPickup(player)) {
@@ -149,6 +149,15 @@ public final class BackgroundSorter {
                 || first.getCount() > hotbar.getMaxStackSize(first) || second.getCount() > slot.getMaxStackSize(second)) {
             cancel(); paused = true; return;
         }
+        // Visible mode moves the actual in-game cursor, then waits a tick before
+        // using a normal SWAP. A swap never picks up a stack or throws one.
+        boolean visible=VisibleSort.active(this);
+        if(visible&&!VisibleSort.pointed(this,slot)){
+            if(!VisibleSort.point(this,client,slot)){cancel();SortNowKey.finish(this);}
+            else notBefore=ticks+1;
+            return;
+        }
+        actions.remove();
         RetryGuard.step(this, action.inventorySlot(), action.hotbar(), first, second);
         expected.put(action.inventorySlot(), second);
         expected.put(action.hotbar(), first);
@@ -157,6 +166,7 @@ public final class BackgroundSorter {
                 InventoryView.actualIndex(action.hotbar()), ContainerInput.SWAP, player);
         ManualOverrides.ownAction(this,player);
         if (!matches(player, expected)) { correction(player); return; }
+        if(visible&&!VisibleSort.point(this,client,hotbar)){cancel();SortNowKey.finish(this);return;}
         notBefore = ticks + (delayed ? DelaySequence.next(this,store.get()) : 1);
         idle = null;
     }

@@ -217,7 +217,7 @@ final class InventoryExtras {
             if(!delay.apply(p)){message="Use 2–40 ticks, min ≤ max";return;}
             sorter.reset();changed();
         }),"Set minimum and maximum sorting delay in ticks. Equal values use a fixed delay.");
-        UiTips.set(button(p.visibleSort?"Visible sort: ON":"Visible sort: OFF",0,114,100,()->{p.visibleSort=!p.visibleSort;sorter.reset();changed();}),"When you press the Sort key, open the normal inventory and sort using the chosen delay.");
+        UiTips.set(button(p.visibleSort?"Visible sort: ON":"Visible sort: OFF",0,114,100,()->{p.visibleSort=!p.visibleSort;sorter.reset();changed();}),"Open inventory, move the cursor between slots, swap without dropping, and close when done.");
         button(p.ghosts?"Ghosts: ON":"Ghosts: OFF",0,136,100,()->{p.ghosts=!p.ghosts;changed();});
         button("Global drop: "+(DropPreferences.global()?"ON":"OFF"),0,158,100,()->{
             boolean on=DropPreferences.global();

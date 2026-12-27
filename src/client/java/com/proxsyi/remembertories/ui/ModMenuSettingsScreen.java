@@ -47,7 +47,7 @@ public final class ModMenuSettingsScreen extends Screen {
                     p.mode=InventoryPreferences.Mode.values()[(p.mode.ordinal()+1)%3];refreshConfig();
                 });
                 add("Type sorting: "+(TypeSort.enabled()?"ON":"OFF"),"Match compatible armor, weapons, tools and food when exact saved items are unavailable.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
-                add(p.visibleSort?"Visible sort: ON":"Visible sort: OFF","When pressing the Sort key, use the normal inventory screen and the configured delay. Manual actions interrupt sorting.",1,1,()->{p.visibleSort=!p.visibleSort;refreshConfig();});
+                add(p.visibleSort?"Visible sort: ON":"Visible sort: OFF","Open inventory, move the cursor between slots, swap without dropping, and close when done. Manual actions interrupt sorting.",1,1,()->{p.visibleSort=!p.visibleSort;refreshConfig();});
                 var delay=new DelayRangeFields(font,p);
                 int w=(panelWidth()-6)/2;
                 delay.min.setRectangle(w,20,left(),top()+84);

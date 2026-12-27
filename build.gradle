@@ -39,6 +39,7 @@ java {
 }
 tasks.withType(JavaCompile).configureEach { options.release = 25 }
 sourceSets {
+    client.java.srcDir("src/client"+target+"/java")
     plannerChecks {
         compileClasspath += sourceSets.client.output
         runtimeClasspath += sourceSets.client.output
