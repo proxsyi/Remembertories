@@ -2,6 +2,8 @@
 
 Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.
 
+**Default sort key: B** (rebind it in Minecraft Controls). Press it in or out of your inventory to sort immediately.
+
 ## Setup
 
 Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
@@ -68,7 +70,7 @@ Collapse the extra panels to keep only the core inventory controls and manual ki
 <details>
 <summary><strong>Automatic sorting</strong></summary>
 
-Items return to their remembered slots as you collect or use them. Choose instant or delayed sorting, or let Auto adapt. Type sorting matches compatible food, weapons, tools and armor, using material and enchantment ranking.
+Items return to their remembered slots as you collect or use them. Choose Instant, Delayed (adjustable tick delay), or Auto, which starts instantly and falls back to delayed sorting after repeated rejected moves. Type sorting matches compatible food, weapons, tools and armor, using material and enchantment ranking.
 
 ![Sorting options in Mod Menu](docs/screenshots/mod-menu-sorting.png)
 
