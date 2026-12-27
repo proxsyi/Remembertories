@@ -36,7 +36,7 @@ final class TopTabs {
         int y=geo.remembertoriesTop();
         if(available<40){start=Math.max(2,s.width-104);width=50;y+=22;}
         for(int i=0;i<buttons.size();i++){
-            var b=buttons.get(i);b.setRectangle(width,20,start+i*(width+4),Math.max(0,y));b.visible=visible;
+            var b=buttons.get(i);b.setRectangle(width,20,start+i*(width+4),Math.max(0,y));b.visible=visible;b.active=visible&&SelectedTabState.get(s)!=i;
         }
     }
 }

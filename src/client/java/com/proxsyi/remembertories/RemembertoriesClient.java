@@ -35,6 +35,7 @@ public final class RemembertoriesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         store.load();
+        SortNowKey.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (store.updateContext(client)) { preview=-1; PreviewMode.set(this,false); sorter.reset(); }
             sorter.tick(client);

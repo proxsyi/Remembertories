@@ -40,9 +40,15 @@ public final class PreviewOverlay {
         for(int i=0;i<com.proxsyi.remembertories.model.InventoryPreferences.SLOT_COUNT;i++){
             var slot=InventoryView.slot(frame.player(),i);
             if(slot==null)continue;
-            EmptySlotGhosts.slotBackground(g,frame.left(),frame.top(),slot);
-            var item=frame.items().get(i);
-            if(item!=null)PreviewPulse.draw(g,item,frame.left()+slot.x,frame.top()+slot.y,true);
+            // Vanilla count shadows can extend beyond the 16x16 item interior.
+            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                net.minecraft.client.gui.screens.inventory.InventoryScreen.INVENTORY_LOCATION,
+                frame.left()+slot.x-1,frame.top()+slot.y-1,slot.x-1,slot.y-1,19,19,256,256);
+        }
+        g.nextStratum();
+        for(var entry:frame.items().entrySet()){
+            var slot=InventoryView.slot(frame.player(),entry.getKey());
+            if(slot!=null)PreviewPulse.draw(g,entry.getValue(),frame.left()+slot.x,frame.top()+slot.y,true);
         }
     }
 }

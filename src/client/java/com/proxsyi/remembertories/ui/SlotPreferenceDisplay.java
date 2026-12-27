@@ -46,7 +46,7 @@ final class SlotPreferenceDisplay {
         });
     }
     private static void render(Screen screen,PreferenceStore store,GuiGraphicsExtractor g,int mx,int my){
-        var player=Minecraft.getInstance().player;if(player==null||EmptySlotGhosts.preview(screen))return;
+        var player=Minecraft.getInstance().player;if(player==null||EmptySlotGhosts.preview(screen)){PreferenceContextActions.clear(screen);return;}
         var geo=(ContainerScreenAccessor)screen;
         int left=geo.remembertoriesLeft(),top=geo.remembertoriesTop(),draftSlot=SlotPreferenceEditor.slot(screen);
         var bySlot=new LinkedHashMap<Integer,List<ItemSpec>>();
@@ -55,7 +55,9 @@ final class SlotPreferenceDisplay {
             if(items.size()<4&&items.stream().noneMatch(item->item.match(r.item())==100_000))items.add(r.item());
         }
         if(draftSlot>=0)bySlot.put(draftSlot,SlotPreferenceEditor.items(screen));
-        List<ItemSpec> hoverItems=null;int hx=0,hy=0;
+        List<ItemSpec> hoverItems=null;int hx=0,hy=0,hoverSlot=-1;
+        int retained=PreferenceContextActions.retained(screen,mx,my);
+        boolean inPopup=PreferenceContextActions.overPopup(screen,mx,my);
         for(var entry:bySlot.entrySet()){
             var items=entry.getValue();if(items.isEmpty())continue;
             var slot=InventoryView.slot(player,entry.getKey());if(slot==null)continue;
@@ -66,12 +68,15 @@ final class SlotPreferenceDisplay {
                 g.fakeItem(icon(player,items.get(i)),0,0);g.pose().popMatrix();
             }
             if(!slot.getItem().isEmpty())g.itemDecorations(Minecraft.getInstance().font,slot.getItem(),x,y);
-            if(hover&&mx>=x&&mx<x+16&&my>=y&&my<y+16){hoverItems=items;hx=x;hy=y;}
+            if(hover&&((!inPopup&&mx>=x&&mx<x+16&&my>=y&&my<y+16)||(hoverSlot<0&&retained==entry.getKey()))){
+                hoverItems=items;hx=x;hy=y;hoverSlot=entry.getKey();
+            }
         }
-        if(hoverItems==null)return;
+        if(hoverItems==null){PreferenceContextActions.clear(screen);return;}
         int w=hoverItems.size()*18+4;
         int x=Math.clamp(hx+8-w/2,1,Math.max(1,screen.width-w-1)),y=hy-25;
         if(y<1)y=hy+19;
+        PreferenceContextActions.show(screen,hoverSlot,x,y,w,hx,hy,hoverItems);
         g.nextStratum();
         g.fill(x-1,y-1,x+w+1,y+22,0xFF181818);
         g.fill(x,y,x+w,y+21,0xFFC6C6C6);

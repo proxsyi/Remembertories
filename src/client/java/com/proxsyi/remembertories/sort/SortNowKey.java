@@ -1,0 +1,80 @@
+package com.proxsyi.remembertories.sort;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.proxsyi.remembertories.RemembertoriesClient;
+import com.proxsyi.remembertories.ui.PreviewMode;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.screen.v1.*;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.Component;
+import java.nio.file.*;
+import java.util.*;
+
+/** Explicit player request; no automatic sorting inside a container screen. */
+public final class SortNowKey {
+    private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("remembertories-sort-key.txt");
+    private static final Map<BackgroundSorter,Boolean> RUNS=new WeakHashMap<>();
+    private static final Map<Screen,Button> CAPTURE=new WeakHashMap<>();
+    private static KeyMapping mapping;
+    private static boolean late,previousDown;
+    private SortNowKey(){}
+    public static void register(){
+        if(mapping!=null)return;
+        var client=Minecraft.getInstance();
+        mapping=new KeyMapping("key.remembertories.sort_now",InputConstants.KEY_B,KeyMapping.Category.INVENTORY);
+        try{
+            if(Files.exists(FILE))mapping.setKey(InputConstants.getKey(Files.readString(FILE).trim()));
+        }catch(Exception ignored){}
+        late=client==null||client.options!=null;
+        if(!late)KeyMappingHelper.registerKeyMapping(mapping);
+        else KeyMapping.resetMapping(); // Live reload; native Controls receives it at the next startup.
+    }
+    public static void attach(Screen screen,RemembertoriesClient controller,BackgroundSorter sorter){
+        register();
+        ScreenKeyboardEvents.allowKeyPress(screen).register((s,event)->{
+            Button capture=CAPTURE.remove(s);
+            if(capture!=null){
+                if(event.key()!=InputConstants.KEY_ESCAPE){
+                    var newKey=InputConstants.getKey(event);
+                    mapping.setKey(newKey);KeyMapping.resetMapping();
+                    try{Files.createDirectories(FILE.getParent());Files.writeString(FILE,newKey.getName());}catch(Exception ignored){}
+                    Minecraft.getInstance().options.save();
+                }
+                capture.setMessage(Component.literal("Sort key: "+mapping.getTranslatedKeyMessage().getString()));return false;
+            }
+            if(s.getFocused() instanceof EditBox edit&&edit.isFocused())return true;
+            if(!mapping.matches(event))return true;
+            PreviewMode.set(controller,false);
+            request(sorter);return false;
+        });
+        ScreenEvents.remove(screen).register(CAPTURE::remove);
+    }
+    public static void setting(Screen screen,List<AbstractWidget> widgets,List<int[]> positions){
+        register();
+        var b=Button.builder(Component.literal("Sort key: "+mapping.getTranslatedKeyMessage().getString()),button->{
+            CAPTURE.put(screen,button);button.setMessage(Component.literal("Press a key…"));
+        }).bounds(0,0,100,20).build();
+        b.setTooltip(Tooltip.create(Component.literal("Press a new key to sort now, in or out of your inventory.")));
+        b.setTooltipDelay(java.time.Duration.ZERO);
+        widgets.add(b);positions.add(new int[]{0,202,100,20});
+        Screens.getWidgets(screen).add(b);
+    }
+    private static void request(BackgroundSorter sorter){RUNS.put(sorter,true);}
+    public static void poll(BackgroundSorter sorter,Minecraft client){
+        register();
+        if(client.gui.screen()!=null){while(mapping.consumeClick()){}previousDown=false;return;}
+        boolean pressed=false;
+        while(mapping.consumeClick())pressed=true;
+        if(pressed)request(sorter);
+    }
+    public static boolean active(BackgroundSorter sorter){return RUNS.containsKey(sorter);}
+    public static boolean start(BackgroundSorter sorter){
+        if(Boolean.TRUE.equals(RUNS.get(sorter))){RUNS.put(sorter,false);return true;}return false;
+    }
+    public static void finish(BackgroundSorter sorter){RUNS.remove(sorter);}
+}

@@ -6,7 +6,7 @@ Remember your inventory layouts and let your items find their way back to the ri
 
 - **Saved inventories** — Save multiple layouts, arrange their priority, and preview them with ghost item icons.
 - **Automatic sorting** — Items return to remembered slots as you collect them. Choose instant or delayed sorting.
-- **Preferred slots** — Choose a slot, then up to four preferred items in priority order. Hover the slot to see a larger preview. Optional item-presence conditions.
+- **Preferred slots** — Choose a slot, then up to four preferred items in priority order. Hover the slot to see a larger preview. Right-click a slot or its hover icon to remove preferences. Optional item-presence conditions.
 - **Locked slots** — Protect any slot from automatic moves, even temporary swaps.
 - **Manual control** — Your own inventory changes take priority over automatic sorting.
 - **Auto-drop** — Optionally drop items outside enabled saved inventories. Off by default.
@@ -27,7 +27,8 @@ Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://mod
 | Control | Action |
 | --- | --- |
 | **Save** | Remember your current inventory. |
-| **‹ / ›** | Browse saved layouts; preview icons gently pulse. |
+| **‹ / ›** | Browse saved layouts; full-color preview icons gently pulse. |
+| **B** | Sort now, in or out of the inventory. Rebind in Settings or Minecraft Controls. |
 | **Prefer** | Choose a slot, then up to four preferred items. |
 | **Lock** | Toggle slots that sorting must leave untouched. |
 | **Saves / Rules** | Manage remembered layouts, priority, and conditional preferred-item rules. |

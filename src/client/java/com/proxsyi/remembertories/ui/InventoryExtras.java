@@ -37,14 +37,14 @@ final class InventoryExtras {
         var left=new InventoryExtras(client,screen,controller,store,sorter);
         left.page=Page.SETTINGS;left.opened=true;
         PersistentSettings.attach(screen,left);left.rebuild();
-        var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;right.rebuild();
+        var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;SelectedTabState.set(screen,0);right.rebuild();
     }
     static void toggle(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
         var e=INSTANCES.get(screen);if(e==null)return;
         Page target=Page.values()[TopTabs.take(screen)];
         if(target==Page.SETTINGS)return;
-        if(e.opened&&e.page==target&&InventoryTabClose.close(screen))return;
-        e.page=target;e.opened=true;e.confirm="";e.message="";e.rebuild();
+        if(e.opened&&e.page==target)return;
+        e.page=target;SelectedTabState.set(screen,target.ordinal());e.opened=true;e.confirm="";e.message="";e.rebuild();
     }
     static void refresh(Screen screen,boolean controlsVisible){
         var e=INSTANCES.get(screen);if(e==null)return;
@@ -89,8 +89,9 @@ final class InventoryExtras {
             if(b instanceof Button && b.getMessage().getString().length()==1 && "‹›↑↓✓×−+".contains(b.getMessage().getString())){
                 bx+=Math.max(0,(bw-20)/2);bw=20;
             }
-            double scale=Math.min(1.0,Math.max(.70,(screen.height-y-3)/176.0));
-            b.setRectangle(bw,Math.max(14,(int)Math.floor(20*scale)),bx,y+Math.max(0,(int)((p[1]-26)*scale)));b.visible=visible;
+            double scale=Math.min(1.0,Math.max(.65,(screen.height-y-3)/(page==Page.SETTINGS?198.0:177.0)));
+            int row=page==Page.SETTINGS?p[1]-26:p[1];
+            b.setRectangle(bw,Math.max(13,(int)Math.floor(20*scale)),bx,y+Math.max(0,(int)(row*scale)));b.visible=visible;
         }
     }
     private void addWidget(AbstractWidget b,int col,int row,int width,int height){
@@ -128,7 +129,7 @@ final class InventoryExtras {
         layoutIndex=Math.clamp(layoutIndex,0,p.layouts.size()-1);
         int idx=layoutIndex;var l=p.layouts.get(idx);
         button("‹",0,26,22,()->{if(layoutIndex>0)layoutIndex--;controller.preview(layoutIndex);rebuild();}).active=idx>0;
-        button((idx+1)+"/"+p.layouts.size(),22,26,56,()->controller.preview(idx));
+        button((idx+1)+" of "+p.layouts.size(),22,26,56,()->controller.preview(idx));
         button("›",78,26,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
         name=edit(l.name(),"Name",0,48,74);
         name.setMaxLength(64);
@@ -141,7 +142,7 @@ final class InventoryExtras {
             }
             p.layouts.set(idx,new InventoryPreferences.Layout(value,l.slots(),l.enabled()));changed();
         });
-        button(l.enabled()?"Enabled":"Disabled",0,70,62,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
+        button(l.enabled()?"Sort: ON":"Sort: OFF",0,70,62,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
         button("↑",62,70,19,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
         button("↓",81,70,19,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
         button(PreviewMode.active(controller)?"Stop preview":"Preview",0,92,50,()->{PreviewMode.toggle(controller,idx);rebuild();});
@@ -159,7 +160,7 @@ final class InventoryExtras {
         ruleIndex=Math.clamp(ruleIndex,0,p.rules.size()-1);
         int idx=ruleIndex;var r=p.rules.get(idx);
         button("‹",0,26,22,()->{ruleIndex--;rebuild();}).active=idx>0;
-        button((idx+1)+"/"+p.rules.size(),22,26,56,()->{}).active=false;
+        button((idx+1)+" of "+p.rules.size(),22,26,56,()->{}).active=false;
         button("›",78,26,22,()->{ruleIndex++;rebuild();}).active=idx+1<p.rules.size();
         item=edit(r.item().id(),"Preferred item ID",0,48,74);
         button("✓",74,48,26,()->{
@@ -211,11 +212,30 @@ final class InventoryExtras {
             message=DropPreferences.setLocal(client,next)?"Saved":"Save failed";sorter.invalidate();rebuild();
         }).active=store.hasContext();
         SlotPreferenceDisplay.setting(screen,widgets,positions);
+        SortNowKey.setting(screen,widgets,positions);
     }
     private void render(GuiGraphicsExtractor g){
         // The surrounding inventory stays interactive; the panel occupies only free side space.
-        if(page==Page.LAYOUTS&&store.get().layouts.isEmpty())g.text(client.font,"No layouts",x+4,y+29,0xFFE2E2E2,true);
-        if(page==Page.RULES&&store.get().rules.isEmpty())g.text(client.font,"Use Prefer to add",x+4,y+29,0xFFE2E2E2,true);
+        var p=store.get();
+        if(page==Page.LAYOUTS){
+            g.text(client.font,"Saved inventories",x+4,y+1,0xFFFFFFFF,true);
+            if(p.layouts.isEmpty())g.text(client.font,"Use Save to add",x+4,y+13,0xFFBFBFBF,true);
+            else{
+                var l=p.layouts.get(Math.clamp(layoutIndex,0,p.layouts.size()-1));
+                String detail=client.font.plainSubstrByWidth(l.name(),Math.max(1,w-8));
+                g.text(client.font,detail,x+4,y+13,0xFFFFD56A,true);
+            }
+        }else if(page==Page.RULES){
+            g.text(client.font,"Preferred rules",x+4,y+1,0xFFFFFFFF,true);
+            if(p.rules.isEmpty())g.text(client.font,"Use Prefer to add",x+4,y+13,0xFFBFBFBF,true);
+            else{
+                var r=p.rules.get(Math.clamp(ruleIndex,0,p.rules.size()-1));
+                var icon=Ghosts.resolve(r.item().id());
+                String label=icon.isEmpty()?r.item().id():icon.getHoverName().getString();
+                g.text(client.font,client.font.plainSubstrByWidth(label,Math.max(1,w-25)),x+4,y+13,0xFFFFD56A,true);
+                if(!icon.isEmpty())g.fakeItem(icon,x+w-20,y);
+            }
+        }
         if(!message.isEmpty()){
             int mx=Math.min(Math.max(2,x),Math.max(2,screen.width-client.font.width(message)-2));
             g.text(client.font,message,mx,Math.min(screen.height-11,y+203),0xFFFFDD90,true);

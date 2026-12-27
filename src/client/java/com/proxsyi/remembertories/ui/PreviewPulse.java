@@ -11,17 +11,17 @@ public final class PreviewPulse {
         pulsing=preview;
         try{
             if(preview){
-                double wave=(1+Math.sin(System.nanoTime()/1_000_000_000.0*Math.PI*2/2.8))/2;
-                int alpha=14+(int)(wave*28);
-                g.fill(x,y,x+16,y+16,(alpha<<24)|0xF7E9BC);
-            }
-            Ghosts.draw(g,item,x,y,false);
+                double wave=(1+Math.sin(System.nanoTime()/1_000_000_000.0*Math.PI*2/2.4))/2;
+                float scale=.77f+(float)wave*.23f;
+                g.pose().pushMatrix();
+                g.pose().translate(x+8f,y+8f);g.pose().scale(scale,scale);
+                Ghosts.draw(g,item,-8,-8,false);
+                g.pose().popMatrix();
+            }else Ghosts.draw(g,item,x,y,false);
         }finally{pulsing=false;}
     }
     static int mask(){
         if(!pulsing)return 0x8C7A7A7A;
-        double wave=(1+Math.sin(System.nanoTime()/1_000_000_000.0*Math.PI*2/2.8))/2;
-        int alpha=96+(int)(wave*65);
-        return (alpha<<24)|0x7A7A7A;
+        return 0;
     }
 }

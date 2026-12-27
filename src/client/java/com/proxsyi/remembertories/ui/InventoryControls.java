@@ -50,7 +50,9 @@ public final class InventoryControls {
             InventoryExtras.toggle(client,screen,controller,store,sorter);
         }
         SlotPreferenceDisplay.attach(screen,store);
+        PreferenceContextActions.attach(screen,store,sorter);
         TopTabs.attach(client,screen,controller,store,sorter);
+        SortNowKey.attach(screen,controller,sorter);
         c.refresh();
     }
     private InventoryControls(Minecraft client, Screen screen, RemembertoriesClient controller,
@@ -96,7 +98,7 @@ public final class InventoryControls {
     }
     public static void toggle(Minecraft client,Screen screen,RemembertoriesClient controller){
         var c=INSTANCES.get(screen);if(c==null)return;
-        expanded=!expanded;c.mode=Mode.NORMAL;c.selected.clear();SlotPreferenceEditor.start(screen);c.feedback="";screen.clearFocus();c.refresh();
+        expanded=!expanded;PreviewMode.set(controller,false);c.mode=Mode.NORMAL;c.selected.clear();SlotPreferenceEditor.start(screen);c.feedback="";screen.clearFocus();c.refresh();
     }
     private boolean hasName(String name){
         for(var l:store.get().layouts)if(l.name().equalsIgnoreCase(name))return true;
@@ -140,6 +142,7 @@ public final class InventoryControls {
         if(store.unavailable()){save.active=false;prefer.active=false;lock.active=false;accept.active=false;}
         InventoryExtras.refresh(screen,expanded&&normal);
         PreviewOverlay.editing(screen,mode!=Mode.NORMAL);
+        PreferenceContextActions.editing(screen,mode!=Mode.NORMAL);
         TopTabs.show(screen,expanded&&normal);
     }
     private void accept(){
