@@ -1,5 +1,7 @@
 # Remembertories
 
+<img src="src/main/resources/assets/remembertories/icon.png" alt="Remembertories icon" width="64">
+
 Remember your inventory layouts and let your items find their way back to the right slots. Built for Minecraft Fabric, entirely client-side.
 
 ## Features
@@ -18,18 +20,38 @@ Remember your inventory layouts and let your items find their way back to the ri
 
 Requires [Fabric Loader](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
 
-1. Download the version for Minecraft **26.2** or **26.3**.
+1. Download the version for Minecraft **26.2** or **26.3** from [GitHub Releases](https://github.com/proxsyi/Remembertories/releases).
 2. Place the JAR in your Minecraft `mods` folder.
 3. Open your inventory and use Remembertories' controls.
 
-[Mod Menu](https://modrinth.com/mod/modmenu) is supported but optional.
+[Mod Menu](https://modrinth.com/mod/modmenu) is supported but optional. Settings appear there by default when installed; you can enable them in the inventory from the Display tab. Without Mod Menu, settings remain accessible in your inventory.
+
+## Screenshots
+
+**Saved inventories and preferred rules**
+
+![Expanded inventory with saved kits, preferred rules and locked slots](docs/screenshots/inventory.png)
+
+**Saved layout preview**
+
+![Full-color saved inventory preview](docs/screenshots/preview.png)
+
+**Compact inventory controls**
+
+![Collapsed controls with manual kit arrows on either side](docs/screenshots/compact.png)
+
+**Mod Menu settings**
+
+| Sorting | Display | Profiles & Drop |
+| --- | --- | --- |
+| ![Sorting tab](docs/screenshots/mod-menu-sorting.png) | ![Display tab](docs/screenshots/mod-menu-display.png) | ![Profiles and Drop tab](docs/screenshots/mod-menu-profiles.png) |
 
 ## How to use
 
 | Control | Action |
 | --- | --- |
 | **Save** | Remember your current inventory. |
-| **‹ / ›** | Browse saved layouts; full-color preview icons gently pulse. |
+| **‹ / ›** | Cycle saved layouts in manual kit mode. Use Preview to see full-color, gently pulsing saved items. |
 | **B** | Sort now, in or out of the inventory. Rebind in Minecraft Controls. |
 | **Prefer** | Choose a slot, then up to four preferred items. |
 | **Lock** | Toggle slots that sorting must leave untouched. |
