@@ -121,7 +121,8 @@ public final class InventoryControls {
         rowWidth=Math.min(176,screen.width);
         rowX=Math.clamp(left,0,Math.max(0,screen.width-rowWidth));
         boolean multiple=store.get().layouts.size()>1;
-        int reserve=multiple&&!KitSelection.auto()?42:20;
+        boolean sideArrows=!expanded&&left>=24&&screen.width-right>=24;
+        int reserve=multiple&&!KitSelection.auto()&&!sideArrows?42:20;
         rowY=Math.clamp(top+bottom+13,0,Math.max(0,screen.height-reserve));
         int x=rowX,y=rowY;
         boolean normal=mode==Mode.NORMAL, editing=mode!=Mode.NORMAL;
@@ -134,8 +135,14 @@ public final class InventoryControls {
         toggle.setMessage(Component.literal(expanded?"−":"+"));
         boolean arrows=normal&&multiple&&!KitSelection.auto();
         int arrowCenter=x+88,arrowY=y+22;
-        place(prev,arrowCenter-22,arrowY,20,arrows);
-        place(next,arrowCenter+2,arrowY,20,arrows);
+        if(sideArrows){
+            int sideY=Math.clamp(top+bottom/2-10,0,Math.max(0,screen.height-20));
+            place(prev,left-24,sideY,20,arrows);
+            place(next,right+4,sideY,20,arrows);
+        }else{
+            place(prev,arrowCenter-22,arrowY,20,arrows);
+            place(next,arrowCenter+2,arrowY,20,arrows);
+        }
         place(name,x,y,rowWidth-94,editing&&mode==Mode.SAVE);
         place(accept,x+rowWidth-92,y,42,editing);
         place(cancel,x+rowWidth-48,y,48,editing);
