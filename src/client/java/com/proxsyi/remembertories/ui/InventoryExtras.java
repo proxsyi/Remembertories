@@ -238,8 +238,10 @@ final class InventoryExtras {
             }
         }
         if(!message.isEmpty()){
-            int mx=Math.min(Math.max(2,x),Math.max(2,screen.width-client.font.width(message)-2));
-            g.text(client.font,message,mx,Math.min(screen.height-11,y+203),0xFFFFDD90,true);
+            int bottom=y;
+            for(var widget:widgets)if(widget.visible)bottom=Math.max(bottom,widget.getY()+widget.getHeight());
+            int mx=Math.clamp(x+(w-client.font.width(message))/2,2,Math.max(2,screen.width-client.font.width(message)-2));
+            g.text(client.font,message,mx,Math.min(screen.height-11,bottom+5),0xFFFFDD90,true);
         }
     }
 }
