@@ -61,6 +61,10 @@ final class InventoryExtras {
             if(left.visible)left.place();
         }
     }
+    static void contentsChanged(Screen screen){
+        var right=INSTANCES.get(screen);if(right!=null&&right.opened)right.rebuild();
+        var left=PersistentSettings.get(screen);if(left!=null&&left.opened&&left.page==Page.RULES)left.rebuild();
+    }
     static void draw(Screen screen,GuiGraphicsExtractor graphics){
         var e=INSTANCES.get(screen);if(e!=null&&e.visible)e.render(graphics);
         var left=PersistentSettings.get(screen);if(left!=null&&left.visible)left.render(graphics);
@@ -160,37 +164,43 @@ final class InventoryExtras {
         KitControls.add(screen,widgets,positions,store,sorter,l.name());
     }
     private void rules(){
-        var p=store.get();if(p.rules.isEmpty())return;
+        var p=store.get();
+        if(p.rules.isEmpty()){
+            UiTips.set(button("Add rule",0,26,100,()->InventoryControls.beginPreference(screen)),"Select a destination slot and one or more preferred items.");
+            return;
+        }
         ruleIndex=Math.clamp(ruleIndex,0,p.rules.size()-1);
         int idx=ruleIndex;var r=p.rules.get(idx);
-        button("‹",0,26,22,()->{ruleIndex--;rebuild();}).active=idx>0;
-        button((idx+1)+" of "+p.rules.size(),22,26,56,()->{}).active=false;
-        button("›",78,26,22,()->{ruleIndex++;rebuild();}).active=idx+1<p.rules.size();
-        item=edit(r.item().id(),"Preferred item ID",0,48,74);
-        button("✓",74,48,26,()->{
+        button("‹",0,0,22,()->{ruleIndex--;rebuild();}).active=idx>0;
+        button("Rule "+(idx+1)+" / "+p.rules.size(),22,0,56,()->{}).active=false;
+        button("›",78,0,22,()->{ruleIndex++;rebuild();}).active=idx+1<p.rules.size();
+        item=edit(r.item().id(),"Preferred item ID",0,22,74);
+        UiTips.set(button("✓",74,22,26,()->{
             var spec=InventoryView.spec(client.player,Ghosts.resolve(item.getValue().trim()));
             if(spec.empty()){message="Unknown item";return;}
             p.rules.set(idx,new InventoryPreferences.Rule(spec,r.condition(),r.trigger(),r.slots()));changed();
-        });
-        trigger=edit(r.trigger(),"Condition item",0,70,74);
-        button("✓",74,70,26,()->{
-            var id=trigger.getValue().trim();if(Ghosts.resolve(id).isEmpty()){message="Unknown item";return;}
-            var condition=r.condition()==InventoryPreferences.Condition.ALWAYS?InventoryPreferences.Condition.PRESENT:r.condition();
-            p.rules.set(idx,new InventoryPreferences.Rule(r.item(),condition,id,r.slots()));changed();
-        });
-        button(switch(r.condition()){case ALWAYS->"Always";case PRESENT->"If present";case ABSENT->"If absent";},0,92,100,()->{
+        }),"Save the preferred item.");
+        button(switch(r.condition()){case ALWAYS->"Always";case PRESENT->"If present";case ABSENT->"If absent";},0,44,50,()->{
             var condition=InventoryPreferences.Condition.values()[(r.condition().ordinal()+1)%3];
             String id=trigger.getValue().trim();
             if(condition!=InventoryPreferences.Condition.ALWAYS&&Ghosts.resolve(id).isEmpty()){message="Enter condition item";trigger.setFocused(true);return;}
             p.rules.set(idx,new InventoryPreferences.Rule(r.item(),condition,condition==InventoryPreferences.Condition.ALWAYS?"":id,r.slots()));changed();
         });
-        button("Use held",0,114,58,()->{
+        button("Use held",50,44,50,()->{
             var spec=InventoryView.spec(client.player,client.player.getMainHandItem());if(spec.empty())return;
             p.rules.set(idx,new InventoryPreferences.Rule(spec,r.condition(),r.trigger(),r.slots()));changed();
         });
-        button("↑",58,114,21,()->{Collections.swap(p.rules,idx,idx-1);ruleIndex--;changed();}).active=idx>0;
-        button("↓",79,114,21,()->{Collections.swap(p.rules,idx,idx+1);ruleIndex++;changed();}).active=idx+1<p.rules.size();
-        button("Remove rule",0,136,100,()->{p.rules.remove(idx);changed();});
+        trigger=edit(r.trigger(),"Condition item ID",0,66,74);
+        UiTips.set(button("✓",74,66,26,()->{
+            var id=trigger.getValue().trim();if(Ghosts.resolve(id).isEmpty()){message="Unknown item";return;}
+            var condition=r.condition()==InventoryPreferences.Condition.ALWAYS?InventoryPreferences.Condition.PRESENT:r.condition();
+            p.rules.set(idx,new InventoryPreferences.Rule(r.item(),condition,id,r.slots()));changed();
+        }),"Save the condition item.");
+        UiTips.set(button("Add rule",0,88,50,()->InventoryControls.beginPreference(screen)),"Select a destination slot and preferred items.");
+        UiTips.set(button("Delete",50,88,50,()->{p.rules.remove(idx);changed();}),"Delete this preferred-item rule.");
+        button("↑",0,110,22,()->{Collections.swap(p.rules,idx,idx-1);ruleIndex--;changed();}).active=idx>0;
+        button("Priority "+(idx+1),22,110,56,()->{}).active=false;
+        button("↓",78,110,22,()->{Collections.swap(p.rules,idx,idx+1);ruleIndex++;changed();}).active=idx+1<p.rules.size();
     }
     private void settings(){
         var p=store.get();
@@ -226,16 +236,8 @@ final class InventoryExtras {
                 g.text(client.font,"No saved inventories",x+4,y+1,0xFFFFFFFF,true);
                 g.text(client.font,"Use Save to add",x+4,y+13,0xFFBFBFBF,true);
             }
-        }else if(page==Page.RULES){
-            g.text(client.font,"Preferred rules",x+4,y+1,0xFFFFFFFF,true);
-            if(p.rules.isEmpty())g.text(client.font,"Use Prefer to add",x+4,y+13,0xFFBFBFBF,true);
-            else{
-                var r=p.rules.get(Math.clamp(ruleIndex,0,p.rules.size()-1));
-                var icon=Ghosts.resolve(r.item().id());
-                String label=TypeSort.isSelector(r.item())?TypeSort.label(r.item()):icon.isEmpty()?r.item().id():icon.getHoverName().getString();
-                g.text(client.font,client.font.plainSubstrByWidth(label,Math.max(1,w-25)),x+4,y+13,0xFFFFD56A,true);
-                if(!icon.isEmpty())g.fakeItem(icon,x+w-20,y);
-            }
+        }else if(page==Page.RULES&&p.rules.isEmpty()){
+            g.centeredText(client.font,"No preferred rules",x+w/2,y+3,0xFFFFFFFF);
         }
         if(!message.isEmpty()){
             int bottom=y;

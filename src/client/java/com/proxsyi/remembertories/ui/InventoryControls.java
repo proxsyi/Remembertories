@@ -64,7 +64,7 @@ public final class InventoryControls {
         this.client=client;this.screen=screen;this.controller=controller;this.store=store;
         this.sorter=sorter;this.save=save;this.toggle=toggle;this.prev=prev;this.next=next;
         geometry=(ContainerScreenAccessor)screen;
-        prefer=button("Prefer",()->{PreviewMode.set(this.controller,false);mode=Mode.PICK;selected.clear();chosen=ItemSpec.EMPTY;SlotPreferenceEditor.start(this.screen);TypeChoiceControls.reset(this.screen);feedback="";refresh();});
+        prefer=button("Prefer",()->beginPreference(screen));
         lock=button("Lock",()->{PreviewMode.set(this.controller,false);mode=Mode.LOCK;selected.clear();selected.addAll(this.store.get().lockedSlots);feedback="";refresh();});
         ButtonAccents.attach(screen,prefer,lock);
         manage=button("",()->InventoryExtras.toggle(client,screen,controller,store,sorter));
@@ -89,6 +89,11 @@ public final class InventoryControls {
     private Button button(String text,Runnable action){
         var b=Button.builder(Component.literal(text),x->action.run()).bounds(0,0,20,20).build();
         Screens.getWidgets(screen).add(b);return b;
+    }
+    static void beginPreference(Screen screen){
+        var c=INSTANCES.get(screen);if(c==null||c.store.unavailable())return;
+        PreviewMode.set(c.controller,false);c.mode=Mode.PICK;c.selected.clear();c.chosen=ItemSpec.EMPTY;
+        SlotPreferenceEditor.start(screen);TypeChoiceControls.reset(screen);c.feedback="";screen.clearFocus();c.refresh();
     }
     public static void save(Minecraft client,Screen screen,RemembertoriesClient controller){
         var c=INSTANCES.get(screen);if(c==null)return;
@@ -170,7 +175,7 @@ public final class InventoryControls {
             p.lockedSlots=new HashSet<>(selected);
         }
         feedback=store.save()?"Saved":"Could not save";
-        sorter.invalidate();mode=Mode.NORMAL;selected.clear();screen.clearFocus();refresh();
+        sorter.invalidate();mode=Mode.NORMAL;selected.clear();screen.clearFocus();InventoryExtras.contentsChanged(screen);refresh();
     }
     private boolean click(MouseButtonEvent event){
         if(mode==Mode.NORMAL || mode==Mode.SAVE || client.player==null ||
