@@ -1,6 +1,4 @@
-# Remembertories
-
-<img src="src/main/resources/assets/remembertories/icon.png" alt="Remembertories icon" width="64">
+# <img src="src/main/resources/assets/remembertories/icon.png" alt="" width="48" align="absmiddle"> Remembertories
 
 Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.
 
