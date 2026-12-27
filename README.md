@@ -2,7 +2,7 @@
 
 <img src="src/main/resources/assets/remembertories/icon.png" alt="Remembertories icon" width="64">
 
-Remember your inventory layouts and let your items find their way back to the right slots. Built for Minecraft Fabric, entirely client-side.
+Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.
 
 ## Features
 

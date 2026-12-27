@@ -3,7 +3,7 @@
   "id": "remembertories",
   "version": "${version}",
   "name": "Remembertories",
-  "description": "Remember inventory layouts and preferred slots with client-side sorting.",
+  "description": "Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.",
   "authors": [
     {
       "name": "@proxsyi",
