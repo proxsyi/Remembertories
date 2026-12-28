@@ -51,21 +51,21 @@ public final class ModMenuSettingsScreen extends Screen {
                 var totem=new AutoTotemAction(sorter::reset);
                 var totemButton=add(AutoTotemAction.label(),"",0,1,totem);
                 totem.bind(totemButton);
-                SafetyTooltip.set(totemButton,"ON: Prevent automatic Totem of Undying placement in Offhand.\nOFF: Allow automatic placement in Offhand.\nManual Sort Now is unaffected.");
+                SafetyTooltip.set(totemButton,"ON: Prevent automatic Totem of Undying placement in Offhand.\nOFF: Allow automatic placement in Offhand.\n? Manual Sorting is unaffected.");
                 var displayAction=new CombatDisplayAction();
                 var display=add(CombatDisplayAction.label(),"",1,0,displayAction);
                 displayAction.bind(combatButton,display);
         }else switch(tab){
             case SORTING->{
                 var background=add(p.enabled?"Auto Sort: ON":"Auto Sort: OFF","",0,0,()->{p.enabled=!p.enabled;refreshConfig();});
-                SafetyTooltip.set(background,"ON: Sort automatically when items are picked up or used.\nOFF: Sort only when using the Sort Now key.");
+                SafetyTooltip.set(background,"ON: Sort automatically when items are picked up or used.\nOFF: Sort only when using your manual sorting key.");
                 var speed=add(switch(p.mode){case AUTO->"Speed: Auto";case INSTANT->"Speed: Instant";case DELAYED->"Speed: Delayed";},"",0,1,()->{
                     p.mode=InventoryPreferences.Mode.values()[(p.mode.ordinal()+1)%3];refreshConfig();
                 });
                 SafetyTooltip.set(speed,"Auto: Use delay in Multiplayer and sort instantly in Singleplayer.\nInstant: Sort without an added delay.\nDelayed: Use the configured delay range.");
                 add("Type Sorting: "+(TypeSort.enabled()?"ON":"OFF"),"ON: Find compatible armor, weapons, tools, and food.\nOFF: Match the specific saved item.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
                 var visible=add(VisibleModeSettings.label(p),"",1,1,()->{if(VisibleModeSettings.cycle(p))refreshConfig();else{message="Could not save";rebuildWidgets();}});
-                SafetyTooltip.set(visible,"Locked Cursor: Opens Inventory and controls your mouse.\nMouse Cancel: Opens Inventory but stops if you move your mouse.\nBackground Sort: Sorts without opening Inventory.\nPress Sort Now again or close Inventory to cancel.");
+                SafetyTooltip.set(visible,"Locked Cursor: Opens Inventory and controls your mouse.\nMouse Cancel: Opens Inventory but stops if you move your mouse.\nBackground Sort: Sorts without opening Inventory.\n? Press your manual sorting key again or close Inventory to cancel.");
                 var fields=new DelayRangeFields[1];
                 var delay=new DelayRangeFields(font,p,()->{
                     if(fields[0]==null)return;

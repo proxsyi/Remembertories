@@ -68,6 +68,7 @@ final class AutoChecks {
         System.out.println("PASS Auto pacing uses multiplayer delay and single-player instant");
         check(TooltipText.bullets("Open settings. Select a profile!").equals(List.of("Open settings.","Select a profile!")),"one sentence per line");
         check(TooltipText.bullets("Choose a delay").equals(List.of("Choose a delay.")),"single line and punctuation");
+        check(TooltipText.bullets("Option: Toggle this.\n? Manual Sorting is unaffected.").equals(List.of("Option: Toggle this.","? Manual Sorting is unaffected.")),"helper prefix remains attached");
         System.out.println("PASS tooltip formatting uses one sentence per line");
 
     }

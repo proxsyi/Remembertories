@@ -17,7 +17,7 @@ final class CombatDisplayAction implements Runnable {
         boolean survival=client.gameMode!=null&&client.gameMode.getPlayerMode()==GameType.SURVIVAL;
         display.active=CombatSettings.mode().enabled(survival);
         UiTips.set(display,"ON: Show the remaining combat time over your XP bar.\nOFF: Hide the timer without changing the sorting pause."
-            +(display.active?"":"\nUnavailable while PvP sorting pause is disabled."));
+            +(display.active?"":"\n? Unavailable while PvP sorting pause is disabled."));
     }
     @Override public void run(){button.setMessage(Component.literal(CombatHudSettings.toggle()?label():"Could not save"));}
 }

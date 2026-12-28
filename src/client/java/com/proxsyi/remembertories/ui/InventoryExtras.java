@@ -34,9 +34,6 @@ final class InventoryExtras {
     static void attach(Minecraft client,Screen screen,RemembertoriesClient controller,PreferenceStore store,BackgroundSorter sorter){
         INSTANCES.put(screen,new InventoryExtras(client,screen,controller,store,sorter));
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.remove(screen).register(INSTANCES::remove);
-        var left=new InventoryExtras(client,screen,controller,store,sorter);
-        left.page=Page.RULES;left.opened=true;
-        PersistentSettings.attach(screen,left);left.rebuild();
         var right=INSTANCES.get(screen);right.page=Page.LAYOUTS;right.opened=true;right.layoutIndex=Math.max(0,KitSelection.current(store));right.rebuild();
     }
     static void refresh(Screen screen,boolean controlsVisible){
@@ -46,19 +43,20 @@ final class InventoryExtras {
         if(e.visible)e.place();
         var left=PersistentSettings.get(screen);
         if(left!=null){
-            left.visible=controlsVisible;
-            for(var b:left.widgets)b.visible=controlsVisible;
-            if(left.visible)left.place();
+            left.visible=false;
+            for(var b:left.widgets)b.visible=false;
+            Screens.getWidgets(screen).removeAll(left.widgets);
+            left.widgets.clear();left.positions.clear();left.opened=false;
         }
     }
     static void contentsChanged(Screen screen){
         var right=INSTANCES.get(screen);if(right!=null&&right.opened)right.rebuild();
-        var left=PersistentSettings.get(screen);if(left!=null&&left.opened&&left.page==Page.RULES)left.rebuild();
+        var left=PersistentSettings.get(screen);if(left!=null)left.opened=false;
     }
     static void profileSaved(Screen screen,int index){
         var right=INSTANCES.get(screen);
         if(right!=null){right.layoutIndex=index;right.page=Page.LAYOUTS;right.opened=true;right.message="Saved";right.rebuild();}
-        var left=PersistentSettings.get(screen);if(left!=null&&left.opened&&left.page==Page.RULES)left.rebuild();
+        var left=PersistentSettings.get(screen);if(left!=null)left.opened=false;
     }
     static void draw(Screen screen,GuiGraphicsExtractor graphics){
         var e=INSTANCES.get(screen);if(e!=null&&e.visible)e.render(graphics);
@@ -76,6 +74,7 @@ final class InventoryExtras {
     }
     private void place(){
         geometry();
+        if(page==Page.LAYOUTS){ProfilePanelLayout.place(screen,widgets,positions,visible);return;}
         int maxRow=20;for(int[] pos:positions)if(pos[1]>=0)maxRow=Math.max(maxRow,pos[1]+20);
         double scale=Math.min(1.0,Math.max(.55,(screen.height-y-15)/(double)maxRow));
         for(int i=0;i<widgets.size();i++){
@@ -118,7 +117,7 @@ final class InventoryExtras {
         var scopeButton=button(store.scopeLabel(),0,0,100,()->{
             if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());
             controller.preview(-1);sorter.reset();layoutIndex=Math.max(0,KitSelection.current(store));
-            confirm="";message="";rebuild();var left=PersistentSettings.get(screen);if(left!=null)left.rebuild();
+            confirm="";message="";rebuild();var left=PersistentSettings.get(screen);if(left!=null)left.opened=false;
         });UiTips.set(scopeButton,"Global: all worlds and servers. Local: current world or server.");scopeButton.active=store.hasContext();
         UiTips.set(button("New Profile",0,22,100,()->InventoryControls.newProfile(screen)),"Create a new profile.");
         if(p.layouts.isEmpty())return;
@@ -187,24 +186,7 @@ final class InventoryExtras {
         button("↓",78,110,22,()->{Collections.swap(p.rules,idx,idx+1);ruleIndex++;changed();}).active=idx+1<p.rules.size();
     }
     private void render(GuiGraphicsExtractor g){
-        // The surrounding inventory stays interactive; the panel occupies only free side space.
-        var p=store.get();
-        if(page==Page.LAYOUTS){
-            if(p.layouts.isEmpty()){
-                g.centeredText(client.font,"No saves",x+w/2,y+47,0xFFFFFFFF);
-            }
-        }else if(page==Page.RULES&&p.rules.isEmpty()){
-            g.centeredText(client.font,"No preferred rules",x+w/2,y+3,0xFFFFFFFF);
-        }
-        if(!message.isEmpty()){
-            int bottom=y;
-            for(var widget:widgets)if(widget.visible)bottom=Math.max(bottom,widget.getY()+widget.getHeight());
-            int feedbackY=bottom+5;
-            if(page==Page.LAYOUTS&&p.layouts.isEmpty())feedbackY=Math.max(feedbackY,y+60);
-            if(page==Page.RULES&&p.rules.isEmpty())feedbackY=Math.max(feedbackY,y+17);
-            String label=client.font.plainSubstrByWidth(message,Math.max(1,w-8));
-            int mx=Math.clamp(x+(w-client.font.width(label))/2,2,Math.max(2,screen.width-client.font.width(label)-2));
-            if(feedbackY<=screen.height-11)g.text(client.font,label,mx,feedbackY,0xFFFFDD90,true);
-        }
+        if(page==Page.LAYOUTS)ProfilePanelLayout.render(screen,client.font,g,widgets,store.get().layouts.isEmpty(),message);
+
     }
 }

@@ -73,7 +73,7 @@ public final class SortNowKey {
         var b=Button.builder(Component.literal("Sort key: "+mapping.getTranslatedKeyMessage().getString()),button->{
             CAPTURE.put(screen,button);button.setMessage(Component.literal("Press a key…"));
         }).bounds(0,0,100,20).build();
-        com.proxsyi.remembertories.ui.ScreenFittingTooltip.set(b,com.proxsyi.remembertories.ui.TooltipBullets.format("Press a new key to sort now, in or out of your inventory."));
+        com.proxsyi.remembertories.ui.ScreenFittingTooltip.set(b,com.proxsyi.remembertories.ui.TooltipBullets.format("Choose a key to manually sort, in or out of your Inventory."));
         widgets.add(b);positions.add(new int[]{0,202,100,20});
         Screens.getWidgets(screen).add(b);
     }

@@ -8,9 +8,16 @@ public final class TooltipBullets {
     private TooltipBullets(){}
     public static Component format(String help,Tag... tags){
         var lines=TooltipText.bullets(help);
-        var result=Component.literal(String.join("\n",lines));
+        var result=Component.empty();
+        boolean first=true;
+        for(String line:lines){
+            if(!first)result.append("\n");
+            if(line.startsWith("? "))result.append(Component.literal(line).withColor(0x66AAFF));
+            else result.append(Component.literal(line));
+            first=false;
+        }
         if(java.util.Arrays.asList(tags).contains(Tag.CHEAT_WARNING)){
-            if(!lines.isEmpty())result.append("\n");
+            if(!lines.isEmpty())result.append("\n\n");
             result.append(Component.literal("! "+CHEAT_WARNING).withStyle(ChatFormatting.RED));
         }
         return result;

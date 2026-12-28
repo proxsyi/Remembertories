@@ -22,7 +22,7 @@ Requires [Fabric Loader](https://fabricmc.net/use/) **0.20.1 or later** and [Fab
 2. **Remember:** Click **+**, choose **New Profile**, name your kit, and click **Save**.
 3. **Sort:** Press **B** in or out of your inventory. Background sorting is off by default. Enable it under **Gear → Sorting** to sort as items are picked up or used.
 
-Click **+** in the top left to show the Saves and Rules panels. **−** hides the panels, not the sorter.
+Click **+** in the top left to show the saved inventory panels. **−** hides the panels, not the sorter.
 
 ![Remembertories inventory controls, saved kits, and rules](docs/screenshots/inventory.png)
 
@@ -38,18 +38,18 @@ Click a feature to open its instructions. Every guide includes an actual in-game
 <summary><strong>Saved inventories & smart kit matching</strong></summary>
 
 - To create a saved inventory, arrange the items, click **New Profile**, enter a unique name, and confirm. Repeat for each kit. To update a saved kit, choose it and click **Save Profile**.
-- Open **Saves** using **+**. Use **‹ / ›** to find a saved inventory. Rename it in the name field and click **Save Profile** to update it.
+- Open the saved inventories panels using **+**. Use **‹ / ›** to find a saved inventory. Rename it in the name field and click **Save Profile** to update it.
 - Click **Sort ON / OFF** to include or exclude that kit from sorting. Use **↑ / ↓** to change its priority. Click **Delete** twice to remove a saved layout.
 - Click the **Kit** control to select the viewed kit. Click it again to return to **Auto**, which chooses your closest matching enabled inventory and uses priority to break close matches.
 
-![Saved adventure kit and preferred rules](docs/screenshots/inventory.png)
+![Saved adventure kit and preferred slots](docs/screenshots/inventory.png)
 
 </details>
 
 <details>
 <summary><strong>Inventory previews</strong></summary>
 
-1. Open the inventory, click **+**, and select **Saves**.
+1. Open the inventory, click **+** to show saved inventories.
 2. Use **‹ / ›** to find the saved inventory you want to view.
 3. Click **Preview**. The pulsing full-color icons show the saved layout, not your current items. No items are moved.
 4. Click **Stop** or any inventory slot to exit the preview.
@@ -61,7 +61,7 @@ Outside preview, faint ghost icons show where remembered items belong. Toggle th
 </details>
 
 <details>
-<summary><strong>Preferred slots & rules</strong></summary>
+<summary><strong>Preferred slots</strong></summary>
 
 1. Place the items you want to prefer in your inventory.
 2. Click **Prefer** below your inventory, then select a destination slot (for example, your offhand).
@@ -69,9 +69,7 @@ Outside preview, faint ghost icons show where remembered items belong. Toggle th
 4. Click **Done**. Gold-highlighted slots are preferred; small icons show their accepted items. Hover the slot to see larger icons.
 5. Right-click the preferred slot to clear it, or right-click a specific item in the hover panel to remove that item.
 
-**Conditional rules:** In Rules, choose **Always / If present / If absent**, enter a condition item ID (e.g. `minecraft:shield`), and click **✓**. Use **Add rule** and **↑ / ↓** to manage priorities.
-
-![Saved adventure kit and preferred rules](docs/screenshots/inventory.png)
+![Saved adventure kit and preferred slots](docs/screenshots/inventory.png)
 
 </details>
 
@@ -92,7 +90,7 @@ Your manual inventory changes take priority over automatic sorting.
 <details>
 <summary><strong>Automatic sorting & adjustable delay</strong></summary>
 
-- Press **B** to sort now, even with the inventory closed. Change the key under **Options → Controls → Key Binds → Inventory**.
+- Press **B** to sort manually, even with the inventory closed. Change the key under **Options → Controls → Key Binds → Inventory**.
 - With [Mod Menu](https://modrinth.com/mod/modmenu), open **Mods → Remembertories → Settings → Sorting**. Toggle **Auto Sort: ON / OFF** (off by default).
 - Click **Speed** to cycle between **Instant**, **Delayed**, and **Auto** (configured delay on Multiplayer, instant in Singleplayer; delayed fallback after rejected Singleplayer actions).
 - Enter the minimum and maximum delay in milliseconds (defaults: **20 ms–500 ms**). Valid edits apply automatically. Visible mode spaces pickup/place clicks; hidden mode spaces complete item moves so it never intentionally leaves items on a hidden cursor.
@@ -125,7 +123,7 @@ The inventory gear works without Mod Menu. Click **+ / −** to show or hide the
 
 - Open **Settings → Profiles & Drop** while in a world or server. Click **Global saves / Local saves** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. Global is the default. New local saves begin empty. Select a saved profile and click **Move to Local / Move to Global** to transfer it; existing names are never overwritten, and an auto-drop opt-in is not transferred.
 - **Global: Drop extras / Keep extras** sets the default. **Local: Use global / Drop extras / Keep extras** overrides both global and kit drop for the current world/server.
-- For a single kit, open **Saves**, select that kit with **‹ / ›**, and toggle **Kit drop: OFF / ON** to opt in for that kit when Local uses global. Auto-sort must be enabled for automatic drops.
+- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Kit drop: OFF / ON** to opt in for that kit when Local uses global. Auto-sort must be enabled for automatic drops.
 
 **Auto-drop is off by default.** Enable it only when you want unwanted items physically dropped on the ground.
 
