@@ -29,13 +29,24 @@ final class StackFillPlan {
         if(a.isEmpty()||a.getMaxStackSize()<=1||!dest.mayPlace(a)||!b.isEmpty()&&!ItemStack.isSameItemSameComponents(a,b))return List.of();
         var targets=DirectChainPlanner.targets(prefs,items,(x,y)->true);
         var desired=targets.get(to);
-        if(desired==null||TypeSort.score(desired,items.get(from),to)<=0)return List.of();
-        int limit=StackQuantitySettings.target(desired,dest.getMaxStackSize(a));
+        var own=targets.get(from);
+        boolean ownMatches=own!=null&&TypeSort.score(own,items.get(from),from)>0;
+        if(desired==null){
+            // Unassigned compatible items can consolidate in-place, never at the
+            // expense of a saved or preferred slot. Stable index order prevents cycling.
+            if(b.isEmpty()||ownMatches||from<=to||!StackCombineSettings.enabled())return List.of();
+            for(var entry:targets.entrySet())if(TypeSort.score(entry.getValue(),items.get(from),entry.getKey())>0)return List.of();
+        }else if(TypeSort.score(desired,items.get(from),to)<=0)return List.of();
+        int limit=desired==null?dest.getMaxStackSize(a):StackQuantitySettings.target(desired,dest.getMaxStackSize(a));
         int need=limit-b.getCount();
         if(need<=0)return List.of();
-        var own=targets.get(from);
-        int reserve=own!=null&&TypeSort.score(own,items.get(from),from)>0?
-            StackQuantitySettings.target(own,source.getMaxStackSize(a)):0;
+        int reserve=ownMatches?StackQuantitySettings.target(own,source.getMaxStackSize(a)):0;
+        if(ownMatches&&!StackQuantitySettings.exact()&&!b.isEmpty()&&StackCombineSettings.enabled()){
+            // In full-stack mode fill earlier assigned slots first, including
+            // from later partial saved stacks, then leave the final remainder.
+            var order=new ArrayList<>(targets.keySet());
+            if(order.indexOf(to)>=0&&order.indexOf(to)<order.indexOf(from))reserve=0;
+        }
         int n=Math.min(need,a.getCount()-reserve);
         if(n<=0)return List.of();
         // A vanilla left click can merge up to the slot capacity. Use right clicks

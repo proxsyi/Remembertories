@@ -61,7 +61,7 @@ public final class BackgroundSorter {
             return;
         }
         if(SortNowKey.start(this)){
-            cancel();DelaySequence.reset(this);DropTurn.begin(this);manualMoved=false;
+            cancel();DelaySequence.reset(this);DropTurn.begin(this);ManualOverrides.reset(this);manualMoved=false;
             if(player!=null&&preferences.layouts.stream().noneMatch(InventoryPreferences.Layout::enabled)&&preferences.rules.isEmpty()){
                 player.sendSystemMessage(Component.literal("Remembertories: no enabled saves in "+store.scopeLabel()+". Save a profile or switch scope."));
                 SortNowKey.finish(this);return;

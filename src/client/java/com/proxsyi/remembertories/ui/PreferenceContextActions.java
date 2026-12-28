@@ -25,13 +25,13 @@ final class PreferenceContextActions {
             if(EDITING.contains(s)||EmptySlotGhosts.preview(s))return true;
             var popup=POPUPS.get(s);
             if(popup!=null&&popup.contains(event.x(),event.y())){
-                if(event.button()==1){
+                if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){
                     int index=(int)(event.x()-popup.x()-2)/18;
                     if(index>=0&&index<popup.items().size())remove(s,store,sorter,popup.slot(),popup.items().get(index));
                 }
                 CONSUMED.add(s);return false;
             }
-            if(event.button()!=1)return true;
+            if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)return true;
             var player=Minecraft.getInstance().player;if(player==null)return true;
             var geo=(ContainerScreenAccessor)s;
             for(int i=0;i<InventoryPreferences.SLOT_COUNT;i++){

@@ -72,7 +72,7 @@ final class VirtualPreviewCursor {
         if(target<0&&control(screen,event,state!=null))return true;
         // Crafting, forbidden buttons, and empty screen space do nothing.
         PreviewInputRelease.mark(screen);
-        if(target<0||(event.button()!=0&&event.button()!=1))return false;
+        if(target<0||(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT))return false;
         if(state==null){
             var prefs=store.get();
             if(index<0||index>=prefs.layouts.size())return false;

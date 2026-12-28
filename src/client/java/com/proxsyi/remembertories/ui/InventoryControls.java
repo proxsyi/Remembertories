@@ -244,12 +244,12 @@ public final class InventoryControls {
             var slot=slots[i];
             if(slot==null||event.x()<left+slot.x||event.x()>=left+slot.x+16||
                 event.y()<top+slot.y||event.y()>=top+slot.y+16)continue;
-            if(event.button()!=0&&event.button()!=1)return false;
+            if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)return false;
             var p=store.get();
             if(mode==Mode.LOCK){
                 dragLock=!selected.contains(i);dragVisited.clear();
                 setDraggedLock(i);dragX=event.x();dragY=event.y();
-            }else if(event.button()==1&&(mode==Mode.PICK||mode==Mode.PREFER)&&PreferenceContextActions.removeSlot(screen,store,sorter,i)){
+            }else if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT&&(mode==Mode.PICK||mode==Mode.PREFER)&&PreferenceContextActions.removeSlot(screen,store,sorter,i)){
                 SlotPreferenceEditor.start(screen);selected.clear();mode=Mode.PICK;feedback="Preferred slot cleared";
             }else if(mode==Mode.PICK){
                 if(!p.lockedSlots.contains(i)){
@@ -273,7 +273,7 @@ public final class InventoryControls {
         if(dragLock)selected.add(slot);else selected.remove(slot);
     }
     private boolean dragLocked(MouseButtonEvent event){
-        if(mode!=Mode.LOCK||dragLock==null||client.player==null||event.button()!=0)return false;
+        if(mode!=Mode.LOCK||dragLock==null||client.player==null||event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return false;
         double endX=event.x(),endY=event.y(),dx=endX-dragX,dy=endY-dragY;
         int steps=Math.max(1,Math.min(200,(int)Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/8)));
         var slots=InventoryView.slots(client.player);

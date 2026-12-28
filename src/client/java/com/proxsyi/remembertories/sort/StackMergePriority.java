@@ -7,7 +7,9 @@ final class StackMergePriority {
     static Optional<SlotPlanner.Swap> next(LocalPlayer player,InventoryPreferences prefs,List<ItemSpec> items){
         if(!StackCombineSettings.enabled())return Optional.empty();
         var targets=DirectChainPlanner.targets(prefs,items,(a,b)->true);
-        for(int to:targets.keySet()){
+        var ordered=new ArrayList<>(targets.keySet());
+        for(int i=0;i<36;i++)if(!targets.containsKey(i))ordered.add(i);
+        for(int to:ordered){
             if(to>=36||prefs.lockedSlots.contains(to))continue;
             var dest=InventoryView.stack(player,to);
             if(dest.isEmpty()||dest.getCount()>=dest.getMaxStackSize()||dest.getMaxStackSize()<=1)continue;

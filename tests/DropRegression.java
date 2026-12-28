@@ -9,6 +9,12 @@ import net.minecraft.world.item.Items;
 import java.util.Arrays;
 public final class DropRegression implements FabricClientGameTest {
  static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);System.out.println("DROP REGRESSION "+msg);}
+ private static void clickSlot(ClientGameTestContext c,int slot){
+ var point=c.computeOnClient(mc->{var screen=mc.gui.screen();var geo=(com.proxsyi.remembertories.mixin.ContainerScreenAccessor)screen;var target=InventoryView.slot(mc.player,slot);var w=mc.getWindow();return new double[]{(geo.remembertoriesLeft()+target.x+8.0)*w.getScreenWidth()/screen.width,(geo.remembertoriesTop()+target.y+8.0)*w.getScreenHeight()/screen.height};});
+ c.getInput().setCursorPos(point[0],point[1]);c.waitTick();
+ c.runOnClient(mc->{var mouse=(com.proxsyi.remembertories.mixin.MousePositionAccessor)mc.mouseHandler;mouse.remembertoriesX(point[0]);mouse.remembertoriesY(point[1]);});
+ c.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);c.waitTicks(2);
+ }
  public void runTest(ClientGameTestContext c){
  try(var world=c.worldBuilder().create()){
  var server=world.getServer();world.getConnection().waitForChunksRender();
@@ -74,6 +80,33 @@ public final class DropRegression implements FabricClientGameTest {
  c.getInput().pressKey(key);
  c.waitFor(mc->InventoryView.stack(mc.player,0).getCount()==24&&InventoryView.stack(mc.player,1).getCount()==24,120);
  check(c.computeOnClient(mc->mc.player.inventoryMenu.getCarried().isEmpty()&&mc.gui.screen()==null),"exact-count mode drops only 2 and restores both 24-item stacks");
+ }
+ // Regression from a real player report: several partial stacks, older saved
+ // profile, auto-drop enabled, and explicit B after ordinary player clicks.
+ try(var world=c.worldBuilder().create()){
+ var server=world.getServer();world.getConnection().waitForChunksRender();
+ server.runCommand("gamemode survival @p");
+ server.runCommand("item replace entity @p hotbar.0 with minecraft:bread 10");
+ server.runCommand("item replace entity @p hotbar.1 with minecraft:bread 10");
+ server.runCommand("item replace entity @p hotbar.4 with minecraft:oak_planks 32");
+ server.runCommand("item replace entity @p hotbar.7 with minecraft:torch 24");
+ server.runCommand("item replace entity @p inventory.22 with minecraft:stone 48");
+ world.getConnection().waitForClientboundPackets();c.waitTicks(3);
+ c.runOnClient(mc->{var store=ModMenuAccess.store();store.setScope(false);var p=store.get();p.enabled=false;p.mode=InventoryPreferences.Mode.INSTANT;while(p.visibleSort)VisibleModeSettings.cycle(p);p.layouts.clear();p.rules.clear();p.lockedSlots.clear();var old=InventoryView.remember(mc.player).stream().map(i->new ItemSpec(i.id(),i.encoded(),i.components(),i.tags().stream().filter(t->!t.startsWith("remembertories:count/")&&!t.startsWith("remembertories:capacity/")).toList())).toList();p.layouts.add(new InventoryPreferences.Layout("LegacyMerge",old,true));DropPreferences.setGlobal(false);DropPreferences.setLayout(mc,store,"LegacyMerge",true);KitSelection.select("LegacyMerge");StackQuantitySettings.setExact(false);StackCombineSettings.setEnabled(true);store.save();ModMenuAccess.sorter().reset();});
+ server.runCommand("item replace entity @p inventory.13 with minecraft:oak_planks 16");
+ server.runCommand("item replace entity @p inventory.21 with minecraft:oak_planks 16");
+ server.runCommand("item replace entity @p inventory.15 with minecraft:stone 32");
+ server.runCommand("item replace entity @p inventory.23 with minecraft:stone 16");
+ server.runCommand("item replace entity @p inventory.24 with minecraft:torch 24");
+ world.getConnection().waitForClientboundPackets();c.waitTicks(3);
+ c.setScreen(()->new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));c.waitTicks(3);
+ clickSlot(c,22);clickSlot(c,21);
+ clickSlot(c,33);clickSlot(c,34);
+ check(c.computeOnClient(mc->InventoryView.stack(mc.player,21).getCount()==16&&InventoryView.stack(mc.player,34).getCount()==24&&mc.player.inventoryMenu.getCarried().isEmpty()),"fixture manually relocated partial stacks "+c.computeOnClient(mc->"21="+InventoryView.stack(mc.player,21).getCount()+" 34="+InventoryView.stack(mc.player,34).getCount()+" cursor="+mc.player.inventoryMenu.getCarried().getCount()));
+ var key=c.computeOnClient(mc->Arrays.stream(mc.options.keyMappings).filter(k->k.getName().equals("key.remembertories.sort_now")).findFirst().orElseThrow());
+ c.getInput().pressKey(key);
+ c.waitFor(mc->InventoryView.stack(mc.player,4).getCount()==64&&InventoryView.stack(mc.player,31).getCount()==64&&InventoryView.stack(mc.player,7).getCount()==48&&InventoryView.stack(mc.player,0).getCount()==20&&InventoryView.stack(mc.player,1).isEmpty()&&InventoryView.stack(mc.player,21).isEmpty()&&InventoryView.stack(mc.player,30).isEmpty()&&InventoryView.stack(mc.player,24).isEmpty()&&InventoryView.stack(mc.player,32).isEmpty()&&InventoryView.stack(mc.player,34).isEmpty()&&mc.player.inventoryMenu.getCarried().isEmpty(),120);
+ check(c.computeOnClient(mc->mc.gui.screen() instanceof InventoryScreen&&mc.player.inventoryMenu.getCarried().isEmpty()&&InventoryView.stack(mc.player,21).isEmpty()&&InventoryView.stack(mc.player,30).isEmpty()&&InventoryView.stack(mc.player,24).isEmpty()&&InventoryView.stack(mc.player,32).isEmpty()&&InventoryView.stack(mc.player,34).isEmpty()),"legacy mixed stacks consolidate into saved slots after explicit B; only true excess dropped");
  System.out.println("DROP REGRESSION VERIFIED");
  }
  }
