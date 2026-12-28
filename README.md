@@ -4,8 +4,6 @@ Save inventory layouts, automatically sort items, and protect preferred or locke
 
 **Fabric 26.2 & 26.3**
 
-[Setup](#setup) · [How to use](#how-to-use) · [Features](#features)
-
 ## Setup
 
 Requires [Fabric Loader](https://fabricmc.net/use/) **0.20.1+** and [Fabric API](https://modrinth.com/mod/fabric-api).
