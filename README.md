@@ -37,7 +37,7 @@ Click a feature to open its instructions. Every guide includes an actual in-game
 <details>
 <summary><strong>Saved inventories & smart kit matching</strong></summary>
 
-- To create a saved inventory, arrange the items, click **New Profile**, enter a unique name, and confirm. Repeat for each kit. To update a saved kit, choose it and click **Save Profile**.
+- To create a saved inventory, arrange the items, click **New Profile**, enter a unique name, and confirm. Repeat for each kit. To update a saved kit with your current Inventory items, choose it and click **Save Profile**.
 - Open the saved inventories panels using **+**. Use **‹ / ›** to find a saved inventory. Rename it in the name field and click **Save Profile** to update it.
 - All saved inventories are available for sorting. Use **↑ / ↓** to change priority. Click **Delete Profile** twice to remove a saved inventory.
 - Click the **Kit Selection** control to select the viewed kit. Click it again to return to **Auto**, which chooses your closest matching enabled inventory and uses priority to break close matches.
@@ -94,7 +94,7 @@ Your manual inventory changes take priority over automatic sorting.
 - With [Mod Menu](https://modrinth.com/mod/modmenu), open **Mods → Remembertories → Settings → Sorting**. Toggle **Auto Sort: ON / OFF** (off by default).
 - Click **Speed** to cycle between **Instant**, **Delayed**, and **Auto** (configured delay on Multiplayer, instant in Singleplayer; delayed fallback after rejected Singleplayer actions).
 - Enter the minimum and maximum delay in milliseconds (defaults: **20 ms–500 ms**). Valid edits apply automatically. Visible mode spaces pickup/place clicks; hidden mode spaces complete item moves so it never intentionally leaves items on a hidden cursor.
-- **Visible Sort (Locked Cursor) is the default method.** Press B to open your inventory, smoothly move the cursor between slots, pick up and place items directly in their destination slots, with click feedback and no temporary hotbar slots or drops, then close it only if sorting opened it. Press **B** again, close the inventory, or switch away to cancel. Movement bindings remain available to inventory-movement mods; normal vanilla inventory movement is unchanged. Cycle **Visible Sort (Locked Cursor) → Visible Sort (Mouse Cancel) → Background Sort** to yield to mouse input or sort without opening the inventory. Auto-sort on pickup remains separately off by default.
+- **Visible Sort (Locked Cursor) is the default method.** Press B to open your inventory, smoothly move the cursor between slots, pick up and place items directly in their destination slots, following displaced items through their assigned slots with no temporary hotbar slots or drops, then close it only if sorting opened it. Press **B** again, close the inventory, or switch away to cancel. Movement bindings remain available to inventory-movement mods; normal vanilla inventory movement is unchanged. Cycle **Visible Sort (Locked Cursor) → Visible Sort (Mouse Cancel) → Background Sort** to yield to mouse input or sort without opening the inventory. Auto-sort on pickup remains separately off by default.
 - **PvP pause:** attacking another player with a classified weapon pauses sorting for 7 seconds. Cycle **PvP Sorting Pause** in Settings → Anti-Cheat to turn it ON or OFF. The optional **Combat Timer** (on by default) shows a seven-segment countdown over the XP bar until the pause expires. Turn it off without changing the pause. The timer setting is unavailable when PvP Sorting Pause is OFF. Being attacked, hitting mobs, or swinging at air does not trigger it.
 - **Block auto-totem** (Settings → Anti-Cheat, on by default) prevents background sorting from placing death-protection items in the offhand. The manual B key still works. Disabling either protection may be considered cheating under a server’s rules.
 - Turn **Type sorting** on to match suitable armor, weapons, tools and food when an exact remembered item is unavailable.
@@ -123,7 +123,7 @@ The inventory gear works without Mod Menu. Click **+ / −** to show or hide the
 
 - Open saved inventories with **+** while in a world or server. Click **Global saves / Local saves** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. Global is the default. New local saves begin empty. Select a saved profile and click **Convert to Local profile / Convert to Global profile** to transfer it; existing names are never overwritten, and an auto-drop opt-in is not transferred.
 - In **Settings → Auto-Drop**, **Global Auto-Drop: ON / OFF** sets the global default.
-- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Profile Auto-Drop: OFF / ON** to opt in for that saved inventory when global Auto-Drop is off. Auto-sort must be enabled for automatic drops.
+- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Profile Auto-Drop: OFF / ON** to opt in for that saved inventory when global Auto-Drop is off. Changes save immediately; no Save Profile click is needed. Auto-sort must be enabled for automatic drops.
 
 **Auto-drop is off by default.** Enable it only when you want unwanted items physically dropped on the ground.
 

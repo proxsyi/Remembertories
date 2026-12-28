@@ -35,6 +35,11 @@ public final class PlannerChecks {
         expect(TypeSort.score(tokenA,tokenA,0)==100_000&&TypeSort.score(tokenA,tokenB,0)==0&&
                TypeSort.score(tokenA,plain,0)==0&&TypeSort.score(plain,incomplete,0)==0,
                "server custom data and models are preserved as distinct item identities");
+        var cycle=blank();cycle.set(0,food);cycle.set(1,closest);cycle.set(2,best);
+        var goals=new LinkedHashMap<Integer,ItemSpec>();goals.put(0,best);goals.put(1,food);goals.put(2,closest);
+        var chain=DirectChainPlanner.plan(new SlotPlanner.Swap(2,0),cycle,goals,Set.of(),(from,to)->true);
+        expect(chain.equals(List.of(2,0,1,2)),"three-way cycle moves every displaced item directly to its assigned slot");
+        expect(DirectChainPlanner.plan(new SlotPlanner.Swap(2,0),cycle,goals,Set.of(1),(from,to)->true).equals(List.of(2,0,2)),"locked destination never used as temporary storage");
         // A consumed totem, depleted food, or broken weapon must refill from a saved backup.
         var consumable=item("example:totem","example:rescue","");
         var refills=new InventoryPreferences();

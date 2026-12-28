@@ -139,7 +139,7 @@ final class InventoryExtras {
         button("Priority "+(idx+1),22,154,56,()->{}).active=false;
         button("›",78,44,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
         name=edit(l.name(),"Profile name",22,44,56);name.setMaxLength(64);
-        UiTips.set(button("Save Profile",0,110,100,()->InventoryControls.beginSave(screen,idx,name.getValue())),"Update this saved profile.");
+        UiTips.set(button("Save Profile",0,110,100,()->InventoryControls.beginSave(screen,idx,name.getValue())),"Capture your current Inventory items in this saved profile.");
         // Keep the callable JVM slot while Hotwire updates the running game. The old UI is removed.
         Runnable formerSortToggle=()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),true));changed();};
         button("↑",0,154,22,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
@@ -151,8 +151,8 @@ final class InventoryExtras {
         });
         UiTips.set(button(DropPreferences.layout(client,store,l.name())?"Profile Auto-Drop: ON":"Profile Auto-Drop: OFF",50,66,50,()->{
             boolean on=DropPreferences.layout(client,store,l.name());
-            message=DropPreferences.setLayout(client,store,l.name(),!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
-        }),"ON: Automatically drop items not in this saved inventory.\nOFF: Follow the global Auto-Drop setting.\n? Auto Sort must be enabled.");
+            message=DropPreferences.setLayout(client,store,l.name(),!on)?"":"Save failed";sorter.invalidate();rebuild();
+        }),"ON: Automatically drop items not in this saved inventory.\nOFF: Follow the global Auto-Drop setting.\n? Auto Sort must be enabled.\n? Changes save immediately.");
         KitControls.add(screen,widgets,positions,store,sorter,l.name(),176);
         var move=new MoveProfileAction(client,screen,store,sorter,controller,l);
         var moveButton=button(store.usingScope()?"Convert to Global profile":"Convert to Local profile",0,198,100,move);

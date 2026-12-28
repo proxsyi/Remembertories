@@ -91,7 +91,7 @@ public final class InventoryControls {
         name.setMaxLength(64);
         Screens.getWidgets(screen).add(name);
         InventoryExtras.attach(client,screen,controller,store,sorter);
-        UiTips.set(save,"Update the selected profile. New Profile creates a separate save.");
+        UiTips.set(save,"Capture your current Inventory items in the selected saved profile.\n? New Profile creates a separate save.");
         UiTips.set(toggle,"Show or hide Remembertories controls");
         UiTips.set(prefer,"Choose a slot and preferred items.");
         UiTips.set(lock,"Click or drag to lock slots.");

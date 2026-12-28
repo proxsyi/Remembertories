@@ -105,22 +105,11 @@ public final class BackgroundSorter {
     }
 
     private boolean prepare(LocalPlayer player, SlotPlanner.Swap swap) {
-        int source = swap.source(), target = swap.target();
-        var first = InventoryView.slot(player, source);
-        var second = InventoryView.slot(player, target);
-        if (first == null || second == null || !first.mayPickup(player) || !second.mayPickup(player)) return false;
-        ItemStack a=first.getItem(), b=second.getItem();
-        if (a.isEmpty() || !second.mayPlace(a) || a.getCount()>second.getMaxStackSize(a) ||
-                (!b.isEmpty() && (!first.mayPlace(b) || b.getCount()>first.getMaxStackSize(b) ||
-                        ItemStack.isSameItemSameComponents(a,b)))) return false;
-        // Pick up at the source, place directly at the target. An occupied
-        // target leaves its former stack on the cursor; return it to the source.
-        sourceSlot=source;
-        actions.add(source);
-        actions.add(target);
-        if(!b.isEmpty())actions.add(source);
+        var path=DirectMoveChain.plan(player,ManualOverrides.effective(this,store.get()),cache.read(player),swap,SortNowKey.active(this));
+        if(path.size()<2)return false;
+        sourceSlot=path.getFirst();actions.addAll(path);
         expected=new HashMap<>();
-        expected.put(source,a.copy());expected.put(target,b.copy());
+        for(int slot:path)expected.putIfAbsent(slot,InventoryView.stack(player,slot).copy());
         expectedCarried=ItemStack.EMPTY;
         RetryGuard.begin(this,expected);
         return true;
