@@ -16,6 +16,7 @@ public final class BackgroundSorter {
     private final InventoryView.SnapshotCache cache = new InventoryView.SnapshotCache();
     private boolean fallback;
     private boolean paused;
+    private boolean manualMoved;
     private int ticks;
     private int notBefore;
     private long delayUntilNanos;
@@ -50,8 +51,13 @@ public final class BackgroundSorter {
             return;
         }
         if(SortNowKey.start(this)){
-            cancel();DelaySequence.reset(this);
+            cancel();DelaySequence.reset(this);manualMoved=false;
+            if(player!=null&&preferences.layouts.stream().noneMatch(InventoryPreferences.Layout::enabled)&&preferences.rules.isEmpty()){
+                player.sendSystemMessage(Component.literal("Remembertories: no enabled saves in "+store.scopeLabel()+". Save a profile or switch scope."));
+                SortNowKey.finish(this);return;
+            }
             if(!VisibleSort.begin(this,client,preferences.visibleSort)){
+                if(player!=null)player.sendSystemMessage(Component.literal("Remembertories: finish your current action before sorting."));
                 SortNowKey.finish(this);return;
             }
         }
@@ -85,7 +91,7 @@ public final class BackgroundSorter {
         var current = cache.read(player);
         if (current.equals(idle)) {SortNowKey.complete(this,client);return;}
         var move = SlotPlanner.next(ManualOverrides.effective(this,preferences), current);
-        if (move.isEmpty()) { if(manual){SortNowKey.complete(this,client);idle=current;} else if(!DropController.tick(this,client,store,current,ticks))idle = current; return; }
+        if (move.isEmpty()) { if(manual){if(!manualMoved)player.sendSystemMessage(Component.literal("Remembertories: nothing to move for this profile."));SortNowKey.complete(this,client);idle=current;} else if(!DropController.tick(this,client,store,current,ticks))idle = current; return; }
         if (!prepare(player, move.get())) { idle = current; SortNowKey.finish(this); return; }
         // Instant completes one logical swap as a bounded batch; delay spaces vanilla clicks.
         if (delayed) sendOne(client, player, true);
@@ -165,6 +171,7 @@ public final class BackgroundSorter {
         // Supported client game-mode action: server remains authoritative over the real menu.
         client.gameMode.handleContainerInput(player.inventoryMenu.containerId, slot.index,
                 InventoryView.actualIndex(action.hotbar()), ContainerInput.SWAP, player);
+        if(SortNowKey.active(this))manualMoved=true;
         if(visible)VisibleSort.clicked(this,slot);
         ManualOverrides.ownAction(this,player);
         if (!matches(player, expected)) { correction(player); return; }
