@@ -26,6 +26,9 @@ public final class DropPreferences {
             if(Files.size(PATH)>1_000_000)throw new IllegalStateException();
             var d=GSON.fromJson(Files.readString(PATH),Data.class);
             if(d==null||d.contexts==null||d.layouts==null)throw new IllegalStateException();
+            // Retired local overrides cannot silently enable dropping in previously protected worlds.
+            if(d.contexts.containsValue(Boolean.FALSE)){d.global=false;d.layouts.clear();}
+            d.contexts.clear();
             return d;
         }catch(Exception e){unreadable=true;return new Data();}
     }
@@ -65,8 +68,6 @@ public final class DropPreferences {
     }
     public static boolean enabled(Minecraft c,PreferenceStore store){
         if(unreadable)return false;
-        Boolean local=local(c);
-        if(local!=null)return local;
         if(data.global)return true;
         int selected=KitSelection.current(store);
         if(selected>=0&&layout(c,store,store.get().layouts.get(selected).name()))return true;

@@ -152,7 +152,7 @@ final class InventoryExtras {
         UiTips.set(button(DropPreferences.layout(client,store,l.name())?"Profile Auto-Drop: ON":"Profile Auto-Drop: OFF",50,66,50,()->{
             boolean on=DropPreferences.layout(client,store,l.name());
             message=DropPreferences.setLayout(client,store,l.name(),!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
-        }),"ON: Automatically drop items not in this saved inventory.\nOFF: Follow the global Auto-Drop setting.\n? Auto Sort must be enabled, and Local Auto-Drop can override this.");
+        }),"ON: Automatically drop items not in this saved inventory.\nOFF: Follow the global Auto-Drop setting.\n? Auto Sort must be enabled.");
         KitControls.add(screen,widgets,positions,store,sorter,l.name(),176);
         var move=new MoveProfileAction(client,screen,store,sorter,controller,l);
         var moveButton=button(store.usingScope()?"Convert to Global profile":"Convert to Local profile",0,198,100,move);

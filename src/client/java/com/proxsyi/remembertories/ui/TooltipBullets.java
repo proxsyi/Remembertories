@@ -11,13 +11,19 @@ public final class TooltipBullets {
         var result=Component.empty();
         boolean first=true;
         for(String line:lines){
+            if(line.startsWith("? "))continue;
             if(!first)result.append("\n");
-            if(line.startsWith("? "))result.append(Component.literal(line).withColor(0x66AAFF));
-            else result.append(Component.literal(line));
-            first=false;
+            result.append(Component.literal(line));first=false;
+        }
+        boolean footer=false;
+        for(String line:lines){
+            if(!line.startsWith("? "))continue;
+            if(!footer){if(!first)result.append("\n\n");}
+            else result.append("\n");
+            result.append(Component.literal(line).withColor(0x66AAFF));footer=true;
         }
         if(java.util.Arrays.asList(tags).contains(Tag.CHEAT_WARNING)){
-            if(!lines.isEmpty())result.append("\n\n");
+            if(footer)result.append("\n");else if(!first)result.append("\n\n");
             result.append(Component.literal("! "+CHEAT_WARNING).withStyle(ChatFormatting.RED));
         }
         return result;

@@ -21,7 +21,7 @@ public final class ModMenuSettingsScreen extends Screen {
     }
     private int panelWidth(){return Math.max(90,Math.min(360,width-20));}
     private int left(){return (width-panelWidth())/2;}
-    private int top(){return Math.max(24,height/2-(!AntiCheatTab.active(this)&&(tab==Tab.SORTING||tab==Tab.PROFILES)?82:58));}
+    private int top(){return Math.max(24,height/2-82);}
     private Button button(String label,String tooltip,int x,int y,int w,Runnable action){
         var b=addRenderableWidget(Button.builder(Component.literal(label),v->action.run()).bounds(x,y,w,20).build());
         UiTips.set(b,tooltip);return b;
@@ -33,8 +33,8 @@ public final class ModMenuSettingsScreen extends Screen {
     private void refreshConfig(){message=store.save()?"":"Could not save";sorter.reset();rebuildWidgets();}
     @Override protected void init(){
         if(store==null||sorter==null){button("Back","Return to Mod Menu.",left(),top()+80,panelWidth(),this::onClose);return;}
-        String[] titles={"Sorting","Display",panelWidth()<306?"Profiles":"Profiles & Drop"};
-        String[] tips={"Sorting and matching.","Inventory item overlays.","Profile scope and auto-drop."};
+        String[] titles={"Sorting","Display","Auto-Drop"};
+        String[] tips={"Sorting and matching.","Inventory item overlays.","Automatic dropping settings."};
         int tw=(panelWidth()-12)/4;
         boolean anti=AntiCheatTab.active(this);
         for(int i=0;i<titles.length;i++){
@@ -51,7 +51,7 @@ public final class ModMenuSettingsScreen extends Screen {
                 var totem=new AutoTotemAction(sorter::reset);
                 var totemButton=add(AutoTotemAction.label(),"",0,1,totem);
                 totem.bind(totemButton);
-                SafetyTooltip.set(totemButton,"ON: Prevent automatic Totem of Undying placement in Offhand.\nOFF: Allow automatic placement in Offhand.\n? Manual Sorting is unaffected.");
+                SafetyTooltip.set(totemButton,"ON: Prevent automatic Totem of Undying placement in Offhand.\nOFF: Allow automatic placement in Offhand.\n? Manual Sorting is unaffected regardless of this setting.");
                 var displayAction=new CombatDisplayAction();
                 var display=add(CombatDisplayAction.label(),"",1,0,displayAction);
                 displayAction.bind(combatButton,display);
@@ -88,18 +88,19 @@ public final class ModMenuSettingsScreen extends Screen {
             case PROFILES->{
                 // Retain the previous callable's JVM shape for the running Hotwire session; no widget is created.
                 Runnable formerKitAction=()->{KitCycle.next(store);sorter.reset();rebuildWidgets();};
-                button("Saved Inventories: "+(store.usingScope()?"Local":"Global"),"Global: Use saved inventories in every world and server.\nLocal: Use saved inventories only in the current world or server.",left(),top()+27,panelWidth(),()->{if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());sorter.reset();rebuildWidgets();}).active=store.hasContext();
-                button("Global Auto-Drop: "+(DropPreferences.global()?"ON":"OFF"),"ON: Automatically drop items outside the selected saved inventory in every world and server.\nOFF: Only drop for saved inventories that opt in.\n? Local Auto-Drop can override this setting.",left(),top()+51,panelWidth(),()->{
+                // These legacy actions stay private for the live JVM shape; the options are not exposed.
+                Runnable formerScopeAction=()->{if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());sorter.reset();rebuildWidgets();};
+                button("Global Auto-Drop: "+(DropPreferences.global()?"ON":"OFF"),"ON: Automatically drop items outside the selected saved inventory in every world and server.\nOFF: Only drop for saved inventories that opt in.",left(),top()+27,panelWidth(),()->{
                     message=DropPreferences.setGlobal(!DropPreferences.global())?"":"Could not save";sorter.reset();rebuildWidgets();
                 });
                 Boolean local=DropPreferences.local(Minecraft.getInstance());
-                button("Local Auto-Drop: "+(local==null?"Use Global":local?"ON":"OFF"),"Use Global: Follow the global and saved inventory settings.\nON: Automatically drop extra items in this world or server.\nOFF: Never automatically drop items here.",left(),top()+75,panelWidth(),()->{
+                Runnable formerLocalAction=()->{
                     Boolean next=local==null?Boolean.TRUE:local?Boolean.FALSE:null;
                     message=DropPreferences.setLocal(Minecraft.getInstance(),next)?"":"Could not save";sorter.reset();rebuildWidgets();
-                }).active=store.hasContext();
+                };
             }
         }
-        button("Done","Return to the inventory.",left(),top()+(!anti&&(tab==Tab.SORTING||tab==Tab.PROFILES)?108:86),panelWidth(),this::onClose);
+        button("Done","Return to the inventory.",left(),top()+108,panelWidth(),this::onClose);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         super.extractRenderState(g,mx,my,delta);g.centeredText(font,title,width/2,Math.max(6,top()-17),0xFFFFFFFF);
@@ -108,7 +109,7 @@ public final class ModMenuSettingsScreen extends Screen {
             g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+73,0xFFDADADA);
             g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+73,0xFFDADADA);
         }
-        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+(!AntiCheatTab.active(this)&&(tab==Tab.SORTING||tab==Tab.PROFILES)?132:112)),0xFFE7D09B);
+        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+132),0xFFE7D09B);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }
