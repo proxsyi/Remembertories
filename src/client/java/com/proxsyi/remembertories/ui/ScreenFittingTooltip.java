@@ -58,6 +58,6 @@ public final class ScreenFittingTooltip {
             if(lines.size()*12+20>height&&wrap<max)lines=client.font.split(TEXT.get(chosen),max);
             layout=new Layout(width,height,lines);LAYOUTS.put(chosen,layout);
         }
-        if(!layout.lines().isEmpty())g.setTooltipForNextFrame(client.font,layout.lines(),CLAMP,x,y,true);
+        if(!layout.lines().isEmpty())g.setTooltipForNextFrame(client.font,List.of(),Optional.of(new FlatTooltipText(layout.lines())),CLAMP,x,y,true,null);
     }
 }
