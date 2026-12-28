@@ -121,9 +121,9 @@ The inventory gear works without Mod Menu. Click **+ / −** to show or hide the
 <details>
 <summary><strong>World/server profiles & auto-drop</strong></summary>
 
-- Open **Settings → Profiles & Drop** while in a world or server. Click **Global saves / Local saves** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. Global is the default. New local saves begin empty. Select a saved profile and click **Move to Local / Move to Global** to transfer it; existing names are never overwritten, and an auto-drop opt-in is not transferred.
-- **Global: Drop extras / Keep extras** sets the default. **Local: Use global / Drop extras / Keep extras** overrides both global and kit drop for the current world/server.
-- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Kit drop: OFF / ON** to opt in for that kit when Local uses global. Auto-sort must be enabled for automatic drops.
+- Open **Settings → Profiles & Drop** while in a world or server. Click **Saved Inventories: Global / Local** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. Global is the default. New local saves begin empty. Select a saved profile and click **Move to Local / Move to Global** to transfer it; existing names are never overwritten, and an auto-drop opt-in is not transferred.
+- **Global Auto-Drop: ON / OFF** sets the global default. **Local Auto-Drop: Use Global / ON / OFF** can override global and kit drop for the current world or server.
+- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Kit drop: OFF / ON** to opt in for that kit when Local Auto-Drop is set to Use Global. Auto-sort must be enabled for automatic drops.
 
 **Auto-drop is off by default.** Enable it only when you want unwanted items physically dropped on the ground.
 
