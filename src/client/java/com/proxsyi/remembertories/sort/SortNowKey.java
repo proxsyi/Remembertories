@@ -47,6 +47,8 @@ public final class SortNowKey {
             if(active(sorter)){
                 boolean stop=mapping.matches(event);
                 boolean close=event.key()==InputConstants.KEY_ESCAPE||Minecraft.getInstance().options.keyInventory.matches(event);
+                // Movement must remain available to Minecraft and any inventory movement mod.
+                if(!stop&&!close&&MovementBindings.matches(Minecraft.getInstance(),event))return true;
                 if(VisibleInputGate.locked(sorter)&&!stop&&!close)return false;
                 interruptIfActive(sorter);
                 return !stop;

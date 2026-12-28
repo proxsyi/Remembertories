@@ -37,6 +37,7 @@ final class VisibleSort {
         RUNS.put(sorter,new Run(player,inventory));
         if(current!=inventory)client.gui.setScreen(inventory);
         if(client.gui.screen()!=inventory){RUNS.remove(sorter);return false;}
+        inventory.clearFocus();
         VisibleInputGate.install(inventory,sorter);
         if(HOOKED.add(inventory)){
             ScreenEvents.afterForeground(inventory).register((s,g,mx,my,d)->render(sorter,client,g));
@@ -126,10 +127,13 @@ final class VisibleSort {
             graphics.fill(x-1,y+1,x+1,y+15,color);graphics.fill(x+15,y+1,x+17,y+15,color);
         }
     }
-    static void cancel(BackgroundSorter sorter){RUNS.remove(sorter);}
+    static void cancel(BackgroundSorter sorter){
+        var run=RUNS.remove(sorter);var client=Minecraft.getInstance();
+        if(run!=null&&run.owner==client.player)MovementBindings.restoreHeld(client);
+    }
     static void complete(BackgroundSorter sorter,Minecraft client){
         var run=RUNS.remove(sorter);
         if(run!=null&&run.owner==client.player&&run.screen==client.gui.screen()&&run.owner.isAlive()&&run.owner.inventoryMenu.getCarried().isEmpty())
-            run.screen.onClose();
+            {run.screen.onClose();MovementBindings.restoreHeld(client);}
     }
 }
