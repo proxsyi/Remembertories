@@ -12,6 +12,8 @@ import java.util.*;
 public final class DeathRecovery {
     private static final long EXPIRY=30L*60*1_000_000_000L;
     private static final int RETURN_RADIUS=16;
+    private static final long SNAPSHOT_INTERVAL=10L*1_000_000_000L;
+    private static long nextSnapshotAt;
     private static LocalPlayer observed,dead;
     private static PreferenceStore store;
     private static List<ItemSpec> living;
@@ -36,7 +38,7 @@ public final class DeathRecovery {
     static boolean observe(Minecraft client,PreferenceStore preferences,InventoryView.SnapshotCache cache){
         store=preferences;var player=client.player;boolean changed=false;
         if(!world.equals(preferences.worldKey())||!preferences.get().saveOnDeath){
-            changed=recovery!=null;clear();living=null;observed=null;dead=null;world=preferences.worldKey();
+            changed=recovery!=null;clear();living=null;nextSnapshotAt=0;observed=null;dead=null;world=preferences.worldKey();
             if(player==null||!preferences.get().saveOnDeath)return changed;
         }
         if(player==null)return changed;
@@ -45,7 +47,7 @@ public final class DeathRecovery {
             if(dead!=player){death(client);changed=true;}
             return changed;
         }
-        if(player!=observed){observed=player;living=null;dead=null;}
+        if(player!=observed){observed=player;living=null;nextSnapshotAt=0;dead=null;}
         // The respawn carries the server's last death position. Use it only when
         // it agrees with the captured death dimension and nearby position.
         if(recovery!=null&&!announced&&dead!=player){
@@ -58,8 +60,11 @@ public final class DeathRecovery {
         }
         if(recovery!=null&&!arrived&&player.level().dimension().equals(recovery.point().dimension())&&
                 player.blockPosition().distSqr(recovery.point().pos())<=RETURN_RADIUS*RETURN_RADIUS){arrived=true;changed=true;}
-        // Cache reuses unchanged components; do not serialize the entire inventory every tick.
-        living=cache.read(player);
+        // Keep only one living snapshot, refreshed at most every ten seconds.
+        long now=System.nanoTime();
+        if(living==null||now>=nextSnapshotAt){
+            living=cache.read(player);nextSnapshotAt=now+SNAPSHOT_INTERVAL;
+        }
         return changed;
     }
 

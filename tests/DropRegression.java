@@ -123,6 +123,9 @@ public final class DropRegression implements FabricClientGameTest {
  server.runCommand("item replace entity @p hotbar.8 with minecraft:bow");
  server.runCommand("item replace entity @p inventory.12 with minecraft:bread 13");
  world.getConnection().waitForClientboundPackets();c.waitTicks(4);
+ // Allow one actual ten-second checkpoint after all the items arrive.
+ long checkpointDeadline=System.nanoTime()+11_000_000_000L;
+ c.waitFor(mc->System.nanoTime()>=checkpointDeadline,500);
  var point=c.computeOnClient(mc->mc.player.blockPosition());
  server.runCommand("kill @p");
  c.waitFor(mc->mc.player!=null&&!mc.player.isAlive(),100);
