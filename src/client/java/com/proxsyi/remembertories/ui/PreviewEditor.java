@@ -30,6 +30,7 @@ public final class PreviewEditor {
     }
     public static void select(RemembertoriesClient controller,int index){INDEX.put(controller,index);clear(controller);}
     public static void clear(RemembertoriesClient controller){
+        VirtualPreviewCursor.clear(controller);
         PICKS.entrySet().removeIf(e->{if(e.getValue().controller()!=controller)return false;DRAGGING.remove(e.getKey());return true;});
     }
     private static int hit(Screen screen,LocalPlayer player,double x,double y){
@@ -43,39 +44,10 @@ public final class PreviewEditor {
         return -1;
     }
     static boolean click(Screen screen,RemembertoriesClient controller,MouseButtonEvent event){
-        if(!PreviewMode.active(controller))return true;
-        var client=Minecraft.getInstance();var player=client.player;
-        if(player==null)return false;
-        int target=hit(screen,player,event.x(),event.y());
-        var geo=(ContainerScreenAccessor)screen;
-        // Never let a preview click operate on live armor, crafting, or inventory slots.
-        boolean inside=event.x()>=geo.remembertoriesLeft()&&event.x()<geo.remembertoriesLeft()+geo.remembertoriesWidth()
-            &&event.y()>=geo.remembertoriesTop()&&event.y()<geo.remembertoriesTop()+166;
-        if(target<0&&!inside)return true;
-        PreviewInputRelease.mark(screen);
-        if(event.button()!=0){PICKS.remove(screen);DRAGGING.remove(screen);return false;}
-        if(target<0)return false;
-        var store=ModMenuAccess.store();
-        if(store==null||store.unavailable())return false;
-        var prefs=store.get();int index=INDEX.getOrDefault(controller,-1);
-        if(index<0||index>=prefs.layouts.size())return false;
-        var layout=prefs.layouts.get(index);
-        var pick=PICKS.get(screen);
-        if(pick!=null&&pick.controller()==controller&&pick.prefs()==prefs&&pick.index()==index&&pick.layout()==layout){
-            if(pick.slot()!=target)swap(screen,pick,target,player);
-            else PICKS.remove(screen);
-            DRAGGING.remove(screen);
-        }else if(!layout.slots().get(target).empty()){
-            PICKS.put(screen,new Pick(controller,prefs,index,layout,target));DRAGGING.add(screen);
-        }else{PICKS.remove(screen);DRAGGING.remove(screen);}
-        return false;
+        return VirtualPreviewCursor.click(screen,controller,INDEX.getOrDefault(controller,-1),event);
     }
     static void release(Screen screen,MouseButtonEvent event){
-        if(!DRAGGING.remove(screen))return;
-        var pick=PICKS.get(screen);var player=Minecraft.getInstance().player;
-        if(pick==null||player==null||!PreviewMode.active(pick.controller()))return;
-        int target=hit(screen,player,event.x(),event.y());
-        if(target>=0&&target!=pick.slot())swap(screen,pick,target,player);
+        VirtualPreviewCursor.release(screen,event);
     }
     private static boolean accepts(LocalPlayer player,int target,ItemSpec spec){
         if(spec.empty())return true;
@@ -105,11 +77,6 @@ public final class PreviewEditor {
         var sorter=ModMenuAccess.sorter();if(sorter!=null)sorter.invalidate();
     }
     static void drawSelection(Screen screen,GuiGraphicsExtractor g,int left,int top,LocalPlayer player){
-        var picked=PICKS.get(screen);if(picked==null||!PreviewMode.active(picked.controller()))return;
-        var slot=InventoryView.slot(player,picked.slot());if(slot==null)return;
-        int x=left+slot.x,y=top+slot.y;
-        g.nextStratum();int c=0xFFFFD268;
-        g.fill(x-1,y-1,x+17,y,c);g.fill(x-1,y+16,x+17,y+17,c);
-        g.fill(x-1,y,x,y+16,c);g.fill(x+16,y,x+17,y+16,c);
+        VirtualPreviewCursor.draw(screen,g,player);
     }
 }

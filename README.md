@@ -40,7 +40,7 @@ Click a feature to open its instructions. Every guide includes an actual in-game
 - To create a saved inventory, arrange the items, click **New Profile**, enter a unique name, and confirm. Repeat for each kit. To update a saved kit, choose it and click **Save Profile**.
 - Open the saved inventories panels using **+**. Use **‹ / ›** to find a saved inventory. Rename it in the name field and click **Save Profile** to update it.
 - All saved inventories are available for sorting. Use **↑ / ↓** to change priority. Click **Delete Profile** twice to remove a saved inventory.
-- Click the **Kit** control to select the viewed kit. Click it again to return to **Auto**, which chooses your closest matching enabled inventory and uses priority to break close matches.
+- Click the **Kit Selection** control to select the viewed kit. Click it again to return to **Auto**, which chooses your closest matching enabled inventory and uses priority to break close matches.
 
 ![Saved adventure kit and preferred slots](docs/screenshots/inventory.png)
 
@@ -52,7 +52,7 @@ Click a feature to open its instructions. Every guide includes an actual in-game
 1. Open the inventory, click **+** to show saved inventories.
 2. Use **‹ / ›** to find the saved inventory you want to view.
 3. Click **Preview**. The pulsing full-color icons show the saved layout, not your current items. Your real items are not moved.
-4. Click a remembered item and then a destination slot, or drag it to swap positions. Changes save immediately to the profile, never your live inventory. Click **Stop** to exit the preview.
+4. Pick up a remembered item and place it in another slot, just like normal inventory movement. Occupied slots swap the item on your cursor. Invalid slots do nothing. Complete the move to save it automatically to the profile; your live inventory stays untouched. Click **Stop** to exit the preview.
 
 Outside preview, faint ghost icons show where remembered items belong. Toggle those in **Settings → Display → Saved Item Ghosts**.
 

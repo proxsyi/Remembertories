@@ -20,14 +20,10 @@ final class KitControls {
         widgets.add(b);positions.add(new int[]{0,row,100,20});Screens.getWidgets(s).add(b);
     }
     private static String label(String name){
-        return KitSelection.auto()?"Kit: Auto":name.equals(KitSelection.selectedName())?"Kit: Selected":"Use this kit";
+        return KitSelection.auto()?"Kit Selection: Auto":name.equals(KitSelection.selectedName())?"Kit Selection: Selected":"Kit Selection: Use This Kit";
     }
     private static String explanation(String name,PreferenceStore store){
-        if(KitSelection.auto()){
-            int selected=KitSelection.current(store);
-            var layouts=store.get().layouts;
-            return "Auto matches the closest kit"+(selected>=0&&selected<layouts.size()?": "+layouts.get(selected).name():"")+". Click to select "+name+" manually.";
-        }
-        return name.equals(KitSelection.selectedName())?"Click to return to automatic kit matching.":"Click to select this kit.";
+        return "Auto: Matches your items to use your closest saved inventory.\nSelected: Uses the manually selected kit.\n? "+
+            (!KitSelection.auto()&&name.equals(KitSelection.selectedName())?"Click to return to Auto.":"Click to use your selected kit.");
     }
 }

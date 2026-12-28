@@ -157,7 +157,7 @@ final class InventoryExtras {
         var move=new MoveProfileAction(client,screen,store,sorter,controller,l);
         var moveButton=button(store.usingScope()?"Convert to Global profile":"Convert to Local profile",0,198,100,move);
         move.bind(moveButton);moveButton.active=store.hasContext();
-        UiTips.set(moveButton,"Convert this inventory to the other save scope.\n? Preferred and locked slots stay in their original scope.\n? Auto-Drop does not transfer.");
+        UiTips.set(moveButton,(store.usingScope()?"Convert to Global: Make this saved inventory available in every world and server.":"Convert to Local: Make this saved inventory exclusive to the current world or server.")+"\n? Preferred and locked slots stay in their original scope.\n? Auto-Drop does not transfer.");
     }
     private void rules(){
         var p=store.get();

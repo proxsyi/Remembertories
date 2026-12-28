@@ -47,7 +47,7 @@ public final class PreviewOverlay {
                 frame.left()+slot.x-1,frame.top()+slot.y-1,slot.x-1,slot.y-1,19,19,256,256);
         }
         g.nextStratum();
-        for(var entry:frame.items().entrySet()){
+        for(var entry:VirtualPreviewCursor.items(screen,frame.items()).entrySet()){
             var slot=slots[entry.getKey()];
             if(slot!=null)PreviewPulse.draw(g,entry.getValue(),frame.left()+slot.x,frame.top()+slot.y,true);
         }
