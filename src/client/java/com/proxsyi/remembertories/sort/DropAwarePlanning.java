@@ -6,6 +6,8 @@ import net.minecraft.client.Minecraft;
 /** Surplus must never be used as a move source, destination or cycle member. */
 final class DropAwarePlanning {
     static InventoryPreferences effective(BackgroundSorter sorter,Minecraft client,PreferenceStore store,List<ItemSpec> inventory){
+        var recovery=DeathRecovery.preferences(client,store);
+        if(recovery!=null)return ManualOverrides.effective(sorter,recovery);
         var p=ManualOverrides.effective(sorter,store.get());
         KitSelection.selected(store,inventory);
         if(!DropPreferences.enabled(client,store))return p;

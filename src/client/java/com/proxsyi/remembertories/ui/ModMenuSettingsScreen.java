@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class ModMenuSettingsScreen extends Screen {
-    private enum Tab { SORTING, DISPLAY, PROFILES }
+    private enum Tab { SORTING, DISPLAY, PROFILES, RECOVERY }
     private final Screen parent;
     private final PreferenceStore store;
     private final BackgroundSorter sorter;
@@ -33,15 +33,15 @@ public final class ModMenuSettingsScreen extends Screen {
     private void refreshConfig(){message=store.save()?"":"Could not save";sorter.reset();rebuildWidgets();}
     @Override protected void init(){
         if(store==null||sorter==null){button("Back","Return to Mod Menu.",left(),top()+80,panelWidth(),this::onClose);return;}
-        String[] titles={"Sorting","Display","Auto-Drop"};
-        String[] tips={"Sorting and matching.","Inventory item overlays.","Automatic dropping settings."};
-        int tw=(panelWidth()-12)/4;
+        String[] titles={"Sorting","Display","Auto-Drop","Recovery"};
+        String[] tips={"Sorting and matching.","Inventory item overlays.","Automatic dropping settings.","Death inventory recovery."};
+        int tw=(panelWidth()-16)/5;
         boolean anti=AntiCheatTab.active(this);
         for(int i=0;i<titles.length;i++){
             Tab selected=Tab.values()[i];
             button(titles[i],tips[i],left()+i*(tw+4),top(),tw,()->{AntiCheatTab.clear(this);tab=selected;message="";rebuildWidgets();}).active=anti||tab!=selected;
         }
-        button("Anti-Cheat","PvP and offhand safeguards.",left()+3*(tw+4),top(),tw,new AntiCheatTab(this)).active=!anti;
+        button("Anti-Cheat","PvP and offhand safeguards.",left()+4*(tw+4),top(),tw,new AntiCheatTab(this)).active=!anti;
         var p=store.get();
         if(anti){
                 var combat=new CombatModeAction();
@@ -87,6 +87,12 @@ public final class ModMenuSettingsScreen extends Screen {
                 add(p.ghosts?"Saved Item Ghosts: ON":"Saved Item Ghosts: OFF","ON: Show faint saved items behind real Inventory items.\nOFF: Hide saved item previews.",0,0,()->{p.ghosts=!p.ghosts;refreshConfig();});
                 add("Preferred Item Hints: "+(HoverSettings.enabled()?"ON":"OFF"),"ON: Hover a preferred slot to see its accepted items.\nOFF: Hide the preferred-item popup.",0,1,()->{HoverSettings.toggle();rebuildWidgets();});
             }
+            case RECOVERY->{
+                button("Save on Death: "+(p.saveOnDeath?"ON":"OFF"),"ON: Temporarily save your Inventory and death coordinates.\nOFF: Do not save a recovery inventory.\n? Recover using your manual sorting key or Auto Sort.",left(),top()+27,panelWidth(),()->{p.saveOnDeath=!p.saveOnDeath;if(!p.saveOnDeath)com.proxsyi.remembertories.sort.DeathRecovery.clear();refreshConfig();});
+                if(com.proxsyi.remembertories.sort.DeathRecovery.pending(Minecraft.getInstance(),store)){
+                    button("Clear Death Recovery","Discard the temporary recovery layout. No items are dropped.",left(),top()+51,panelWidth(),()->{com.proxsyi.remembertories.sort.DeathRecovery.clear();sorter.reset();rebuildWidgets();});
+                }
+            }
             case PROFILES->{
                 // Retain the previous callable's JVM shape for the running Hotwire session; no widget is created.
                 Runnable formerKitAction=()->{KitCycle.next(store);sorter.reset();rebuildWidgets();};
@@ -110,6 +116,13 @@ public final class ModMenuSettingsScreen extends Screen {
             int w=(panelWidth()-6)/2;
             g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+97,0xFFDADADA);
             g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+97,0xFFDADADA);
+        }
+        if(!AntiCheatTab.active(this)&&tab==Tab.RECOVERY&&store!=null&&com.proxsyi.remembertories.sort.DeathRecovery.pending(minecraft,store)){
+            var coords=com.proxsyi.remembertories.sort.DeathRecovery.coordinates();
+            g.centeredText(font,"Death location",width/2,top()+85,0xFFDADADA);
+            int split=coords.indexOf(" (");
+            g.centeredText(font,split<0?coords:coords.substring(0,split),width/2,top()+97,0xFFFFFFFF);
+            if(split>=0)g.centeredText(font,coords.substring(split+2,coords.length()-1),width/2,top()+109,0xFFDADADA);
         }
         if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+156),0xFFE7D09B);
     }

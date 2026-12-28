@@ -25,9 +25,9 @@ public final class GlobalSlotAssignment {
             int priority=Math.max(0,15-order++);
             for(int from=0;from<n;from++){
                 if(supply[from]==0||!allowed.test(from,to))continue;
-                if(from>=37&&from!=to&&!inventory.get(to).empty()&&TypeSort.score(inventory.get(from),inventory.get(to),from)==0)continue;
+                if(from>=37&&from!=to&&!inventory.get(to).empty()&&prefs.score(inventory.get(from),inventory.get(to),from)==0)continue;
                 int tie=preferred.contains(to)?48+priority:from==to?32+priority:priority;
-                weights[from][to]=WeightedAllocation.benefit(TypeSort.score(item,inventory.get(from),to),tie);
+                weights[from][to]=WeightedAllocation.benefit(prefs.score(item,inventory.get(from),to),tie);
             }
         }
         int[][] assigned=WeightedAllocation.solve(supply,demand,weights);

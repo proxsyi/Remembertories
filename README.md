@@ -118,6 +118,17 @@ Open **Settings → Display** to toggle saved item ghost icons and preferred ite
 </details>
 
 <details>
+<summary><strong>Save on death</strong></summary>
+
+- Saves your inventory and coordinates when you die.
+- Return to the death location, pick up your items, and use your sorting key (or enable Auto Sort).
+- Recovery is temporary, never drops items, and does not change your saved profiles.
+
+![Death recovery settings](docs/screenshots/mod-menu-recovery.png)
+
+</details>
+
+<details>
 <summary><strong>Anti-cheat settings</strong></summary>
 
 Open **Settings → Anti-Cheat**.

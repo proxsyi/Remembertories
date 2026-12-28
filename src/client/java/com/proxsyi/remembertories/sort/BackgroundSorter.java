@@ -40,6 +40,7 @@ public final class BackgroundSorter {
         LocalPlayer player = client.player;
         if (owner != player) { reset(); owner = player; }
         var preferences = store.get();
+        if(DeathRecovery.observe(client,store,cache)){idle=null;DropController.reset(this);}
         if(TypeSortUpgrade.migrate(player,preferences))idle=null;
         TypeSortUpgrade.scope(client,store);
         CombatPause.install();
@@ -63,7 +64,11 @@ public final class BackgroundSorter {
         }
         if(SortNowKey.start(this)){
             cancel();DelaySequence.reset(this);DropTurn.begin(this);ManualOverrides.reset(this);manualMoved=false;
-            if(player!=null&&preferences.layouts.stream().noneMatch(InventoryPreferences.Layout::enabled)&&preferences.rules.isEmpty()){
+            if(player!=null&&DeathRecovery.pending(client,store)&&DeathRecovery.preferences(client,store)==null){
+                player.sendSystemMessage(Component.literal("Remembertories: return to "+DeathRecovery.coordinates()+" to recover your inventory."));
+                SortNowKey.finish(this);return;
+            }
+            if(player!=null&&DeathRecovery.preferences(client,store)==null&&preferences.layouts.stream().noneMatch(InventoryPreferences.Layout::enabled)&&preferences.rules.isEmpty()){
                 player.sendSystemMessage(Component.literal("Remembertories: no enabled saves in "+store.scopeLabel()+". Save a profile or switch scope."));
                 SortNowKey.finish(this);return;
             }
@@ -77,7 +82,7 @@ public final class BackgroundSorter {
         if (RetryGuard.first(this) && actions.isEmpty() && expected.isEmpty()) {
             fallback = false; paused = false; RetryGuard.begin(this, Map.of());
         }
-        if ((!preferences.enabled&&!manual) || store.unavailable() || paused || player == null || client.gameMode == null ||
+        if ((!preferences.enabled&&!manual) || (DeathRecovery.pending(client,store)&&DeathRecovery.preferences(client,store)==null) || store.unavailable() || paused || player == null || client.gameMode == null ||
                 player.isSpectator() || !player.isAlive()) { cancel(); SortNowKey.finish(this); return; }
         // Never operate while a container, inventory, chat, or another screen has focus.
         if ((client.gui.screen() != null && !(manual&&client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) || player.containerMenu != player.inventoryMenu ||
@@ -124,6 +129,7 @@ public final class BackgroundSorter {
             SortNowKey.complete(this,client);
         }
         idle=current;
+        DeathRecovery.completeIfRestored(client,store,current);
     }
 
     private boolean prepare(LocalPlayer player, SlotPlanner.Swap swap) {

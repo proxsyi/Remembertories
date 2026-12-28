@@ -30,6 +30,7 @@ public final class PreferenceStore {
     public boolean unavailable() { return unavailable; }
     public boolean hasContext() { return !context.isEmpty(); }
     public boolean usingScope() { return hasContext() && data.useScoped.contains(context) && data.scoped.containsKey(context); }
+    public String worldKey(){return context;}
     public String scopeKey(){return usingScope()?context:"global";}
     public String scopeLabel(){return usingScope()?"Local saves":"Global saves";}
 

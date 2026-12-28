@@ -42,6 +42,15 @@ public final class InventoryPreferences {
     }
 
     public boolean enabled = false;
+    public boolean saveOnDeath = true;
+    // Recovery is never serialized as a normal saved profile.
+    public transient boolean deathRecovery;
+    public int score(ItemSpec desired,ItemSpec actual,int slot){
+        return deathRecovery?(desired.match(actual)>=100_000?100_000:0):TypeSort.score(desired,actual,slot);
+    }
+    public int targetCount(ItemSpec desired,int capacity){
+        return deathRecovery?Math.min(capacity,QuantityDropPolicy.quantity(desired)):StackQuantitySettings.target(desired,capacity);
+    }
     public boolean ghosts = true;
     public Mode mode = Mode.AUTO;
     public int delayMinMillis=20;

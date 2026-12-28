@@ -18,7 +18,7 @@ final class DropController {
     static boolean tick(BackgroundSorter sorter, Minecraft client, PreferenceStore store,
                         List<ItemSpec> inventory, int ticks){
         var player=client.player;
-        if(player==null||client.gameMode==null||store.unavailable()||player.isUsingItem()||
+        if(DeathRecovery.pending(client,store)||player==null||client.gameMode==null||store.unavailable()||player.isUsingItem()||
                 !player.inventoryMenu.getCarried().isEmpty())return false;
         var p=store.get();
         KitSelection.selected(store,inventory);

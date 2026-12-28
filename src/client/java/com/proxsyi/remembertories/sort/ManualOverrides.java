@@ -109,7 +109,7 @@ final class ManualOverrides {
     static InventoryPreferences effective(BackgroundSorter sorter,InventoryPreferences p){
         if(state(sorter).overrides.isEmpty())return p;
         var effective=new InventoryPreferences();
-        effective.layouts=p.layouts;effective.rules=p.rules;
+        effective.layouts=p.layouts;effective.rules=p.rules;effective.deathRecovery=p.deathRecovery;
         effective.lockedSlots=protectedSlots(sorter,p);
         return effective;
     }

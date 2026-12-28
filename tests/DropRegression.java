@@ -112,7 +112,32 @@ public final class DropRegression implements FabricClientGameTest {
  c.getInput().pressKey(key);
  c.waitFor(mc->InventoryView.stack(mc.player,4).getCount()==64&&InventoryView.stack(mc.player,31).getCount()==64&&InventoryView.stack(mc.player,7).getCount()==48&&InventoryView.stack(mc.player,0).getCount()==20&&InventoryView.stack(mc.player,1).isEmpty()&&InventoryView.stack(mc.player,21).isEmpty()&&InventoryView.stack(mc.player,30).isEmpty()&&InventoryView.stack(mc.player,24).isEmpty()&&InventoryView.stack(mc.player,32).isEmpty()&&InventoryView.stack(mc.player,34).isEmpty()&&mc.player.inventoryMenu.getCarried().isEmpty(),120);
  check(c.computeOnClient(mc->mc.gui.screen() instanceof InventoryScreen&&mc.player.inventoryMenu.getCarried().isEmpty()&&InventoryView.stack(mc.player,21).isEmpty()&&InventoryView.stack(mc.player,30).isEmpty()&&InventoryView.stack(mc.player,24).isEmpty()&&InventoryView.stack(mc.player,32).isEmpty()&&InventoryView.stack(mc.player,34).isEmpty()),"legacy mixed stacks consolidate into saved slots after explicit B; only true excess dropped");
- System.out.println("DROP REGRESSION VERIFIED");
  }
+ // Real death, native death packet, respawn and ground loot pickup. No saved
+ // profile may be added; global drop is enabled to prove recovery never throws.
+ try(var world=c.worldBuilder().create()){
+ var server=world.getServer();world.getConnection().waitForChunksRender();
+ server.runCommand("gamemode survival @p");
+ c.runOnClient(mc->{var store=ModMenuAccess.store();store.setScope(false);var p=store.get();p.enabled=false;p.mode=InventoryPreferences.Mode.INSTANT;p.saveOnDeath=true;while(p.visibleSort)VisibleModeSettings.cycle(p);p.layouts.clear();p.rules.clear();p.lockedSlots.clear();KitSelection.selectAuto();DropPreferences.setGlobal(false);store.save();ModMenuAccess.sorter().reset();});
+ server.runCommand("item replace entity @p hotbar.5 with minecraft:iron_sword");
+ server.runCommand("item replace entity @p hotbar.8 with minecraft:bow");
+ server.runCommand("item replace entity @p inventory.12 with minecraft:bread 13");
+ world.getConnection().waitForClientboundPackets();c.waitTicks(4);
+ var point=c.computeOnClient(mc->mc.player.blockPosition());
+ server.runCommand("kill @p");
+ c.waitFor(mc->mc.player!=null&&!mc.player.isAlive(),100);
+ check(c.computeOnClient(mc->com.proxsyi.remembertories.sort.DeathRecovery.pending(mc,ModMenuAccess.store())&&com.proxsyi.remembertories.sort.DeathRecovery.coordinates().contains(point.getX()+", "+point.getY()+", "+point.getZ())), "native death captured living inventory and exact coordinates");
+ c.runOnClient(mc->mc.player.respawn());
+ c.waitFor(mc->mc.player!=null&&mc.player.isAlive()&&mc.gui.screen()==null,150);
+ world.getConnection().waitForClientboundPackets();
+ server.runCommand("tp @p "+(point.getX()+0.5)+" "+point.getY()+" "+(point.getZ()+0.5));
+ server.runCommand("give @p minecraft:dirt 1");
+ world.getConnection().waitForClientboundPackets();c.waitTicks(4);
+ c.runOnClient(mc->{var store=ModMenuAccess.store();store.get().enabled=true;DropPreferences.setGlobal(true);store.save();ModMenuAccess.sorter().reset();});
+ server.runCommand("tp @e[type=minecraft:item] @p");
+ c.waitFor(mc->InventoryView.stack(mc.player,5).is(Items.IRON_SWORD)&&InventoryView.stack(mc.player,8).is(Items.BOW)&&InventoryView.stack(mc.player,21).is(Items.BREAD),250);
+ check(c.computeOnClient(mc->{var p=ModMenuAccess.store().get();return p.layouts.isEmpty()&&InventoryView.stack(mc.player,21).getCount()==13&&InventoryView.remember(mc.player).stream().anyMatch(i->i.id().equals("minecraft:dirt"))&&mc.player.inventoryMenu.getCarried().isEmpty();}),"real ground loot restored its original slots and quantities without dropping extra items or adding a saved profile");
+ }
+ System.out.println("DROP REGRESSION VERIFIED");
  }
 }
