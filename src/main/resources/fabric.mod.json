@@ -3,7 +3,7 @@
   "id": "remembertories",
   "version": "${version}",
   "name": "Remembertories",
-  "description": "Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.",
+  "description": "Save inventory layouts, automatically sort items, and protect preferred or locked slots on your local client (no server) for Fabric 26.2-26.3.",
   "authors": [
     {
       "name": "@proxsyi",
