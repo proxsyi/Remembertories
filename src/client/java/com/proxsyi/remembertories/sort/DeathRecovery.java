@@ -28,8 +28,11 @@ public final class DeathRecovery {
         var player=client.player;
         if(store==null||player==null||!store.get().saveOnDeath||store.worldKey().isEmpty()||dead==player)return;
         dead=player;
-        var snapshot=observed==player&&living!=null?living:InventoryView.remember(player);
-        if(snapshot.stream().noneMatch(i->!i.empty()&&!i.incomplete()))return;
+        // A death packet may arrive before inventory removal. Read the final
+        // live slots once at death; otherwise fall back to the periodic checkpoint.
+        var atDeath=InventoryView.remember(player);
+        var snapshot=atDeath.stream().anyMatch(i->!i.empty()&&!i.incomplete())?atDeath:
+                observed==player&&living!=null?living:atDeath;
         var slots=snapshot.stream().map(i->i.incomplete()?ItemSpec.EMPTY:i).toList();
         recovery=new Recovery(store.worldKey(),GlobalPos.of(player.level().dimension(),player.blockPosition()),slots,System.nanoTime()+EXPIRY);
         arrived=false;announced=false;
@@ -56,7 +59,7 @@ public final class DeathRecovery {
                 recovery=new Recovery(recovery.world(),actual.get(),recovery.slots(),recovery.deadline());
             }
             announced=true;
-            player.sendSystemMessage(Component.literal("Remembertories: death inventory saved at "+coordinates()+"; return for recovery."));
+            player.sendSystemMessage(Component.literal(hasItems(client,preferences)?"Remembertories: death inventory saved at "+coordinates()+"; return for recovery.":"Remembertories: death location saved at "+coordinates()+"."));
         }
         if(recovery!=null&&!arrived&&player.level().dimension().equals(recovery.point().dimension())&&
                 player.blockPosition().distSqr(recovery.point().pos())<=RETURN_RADIUS*RETURN_RADIUS){arrived=true;changed=true;}
@@ -72,8 +75,11 @@ public final class DeathRecovery {
         return recovery!=null&&client.player!=null&&preferences.get().saveOnDeath
                 &&recovery.world().equals(preferences.worldKey())&&System.nanoTime()<recovery.deadline();
     }
+    public static boolean hasItems(Minecraft client,PreferenceStore preferences){
+        return pending(client,preferences)&&recovery.slots().stream().anyMatch(i->!i.empty());
+    }
     static boolean wanted(Minecraft client,PreferenceStore preferences){
-        return pending(client,preferences)&&(preferences.get().deathSortPriority||explicitSort);
+        return hasItems(client,preferences)&&(preferences.get().deathSortPriority||explicitSort);
     }
     static void explicitSort(boolean value){explicitSort=value;}
     static InventoryPreferences preferences(Minecraft client,PreferenceStore preferences,boolean manual){
@@ -84,7 +90,7 @@ public final class DeathRecovery {
         return p;
     }
     static void completeIfRestored(Minecraft client,PreferenceStore preferences,List<ItemSpec> current){
-        if(pending(client,preferences)&&restored(recovery.slots(),current)){
+        if(hasItems(client,preferences)&&restored(recovery.slots(),current)){
             clear();client.player.sendSystemMessage(Component.literal("Remembertories: death inventory recovered."));
         }
     }

@@ -123,9 +123,7 @@ public final class DropRegression implements FabricClientGameTest {
  server.runCommand("item replace entity @p hotbar.8 with minecraft:bow");
  server.runCommand("item replace entity @p inventory.12 with minecraft:bread 13");
  world.getConnection().waitForClientboundPackets();c.waitTicks(4);
- // Allow one actual ten-second checkpoint after all the items arrive.
- long checkpointDeadline=System.nanoTime()+11_000_000_000L;
- c.waitFor(mc->System.nanoTime()>=checkpointDeadline,500);
+ // Kill immediately after acquisition, before the scheduled checkpoint.
  var point=c.computeOnClient(mc->mc.player.blockPosition());
  server.runCommand("kill @p");
  c.waitFor(mc->mc.player!=null&&!mc.player.isAlive(),100);
@@ -166,6 +164,17 @@ public final class DropRegression implements FabricClientGameTest {
  c.waitFor(mc->InventoryView.stack(mc.player,5).is(Items.IRON_SWORD)&&InventoryView.stack(mc.player,8).is(Items.BOW)&&InventoryView.stack(mc.player,21).is(Items.BREAD)&&mc.player.inventoryMenu.getCarried().isEmpty(),150);
  check(c.computeOnClient(mc->KitSelection.selectedName().equals("Regular")&&ModMenuAccess.store().get().layouts.size()==1&&mc.gui.screen() instanceof InventoryScreen),"Sort Death button restores death layout without changing selected profile");
  }
+ // Empty-inventory /kill still records the location without enabling a phantom recovery sort.
+ try(var world=c.worldBuilder().create()){
+ var server=world.getServer();world.getConnection().waitForChunksRender();
+ c.runOnClient(mc->{var prefs=ModMenuAccess.store().get();prefs.enabled=false;prefs.saveOnDeath=true;});
+ c.waitTicks(4);
+ var point=c.computeOnClient(mc->mc.player.blockPosition());
+ server.runCommand("kill @p");c.waitFor(mc->mc.player!=null&&!mc.player.isAlive(),100);
+ check(c.computeOnClient(mc->com.proxsyi.remembertories.sort.DeathRecovery.pending(mc,ModMenuAccess.store())&&!com.proxsyi.remembertories.sort.DeathRecovery.hasItems(mc,ModMenuAccess.store())&&com.proxsyi.remembertories.sort.DeathRecovery.coordinates().contains(point.getX()+", "+point.getY()+", "+point.getZ())), "empty inventory /kill records death coordinates without creating inventory targets");
+ c.runOnClient(mc->mc.player.respawn());c.waitFor(mc->mc.player!=null&&mc.player.isAlive(),150);
+ }
+ check(c.computeOnClient(mc->{var text=com.proxsyi.remembertories.ui.TooltipBullets.format("ON: Enable it.\nOFF: Disable it.\n? Helpful note.",com.proxsyi.remembertories.ui.TooltipBullets.Tag.CHEAT_WARNING);var bold=text.getSiblings().stream().filter(x->x.getStyle().isBold()).map(x->x.getString()).toList();return bold.equals(java.util.List.of("ON:","OFF:"));}),"only tooltip option names are bold");
  System.out.println("DROP REGRESSION VERIFIED");
  }
 }

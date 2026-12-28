@@ -38,10 +38,10 @@ final class DeathInventoryControls {
     }
     private static int textWidth(Screen screen,Controls c){
         var l=labels();int width=Math.max(c.client().font.width(l[0]),c.client().font.width(l[1]));
-        return Math.max(1,Math.min(width,screen.width-LEFT-8-(c.store().get().deathSortPriority?0:BUTTON_WIDTH+4)));
+        return Math.max(1,Math.min(width,screen.width-LEFT-8-(c.store().get().deathSortPriority||!DeathRecovery.hasItems(c.client(),c.store())?0:BUTTON_WIDTH+4)));
     }
     private static void refresh(Screen screen,Controls c){
-        boolean visible=show(screen,c)&&!c.store().get().deathSortPriority;
+        boolean visible=show(screen,c)&&DeathRecovery.hasItems(c.client(),c.store())&&!c.store().get().deathSortPriority;
         c.button().setRectangle(BUTTON_WIDTH,20,LEFT+textWidth(screen,c)+4,TOP);
         c.button().visible=visible;c.button().active=visible;
     }

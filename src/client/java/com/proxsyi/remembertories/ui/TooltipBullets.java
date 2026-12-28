@@ -13,7 +13,12 @@ public final class TooltipBullets {
         for(String line:lines){
             if(line.startsWith("? "))continue;
             if(!first)result.append("\n");
-            result.append(Component.literal(line));first=false;
+            int colon=line.indexOf(':');
+            if(colon>0&&colon<=40&&!line.substring(0,colon).matches(".*[.!?].*")){
+                result.append(Component.literal(line.substring(0,colon+1)).withStyle(ChatFormatting.BOLD));
+                result.append(Component.literal(line.substring(colon+1)));
+            }else result.append(Component.literal(line));
+            first=false;
         }
         boolean footer=false;
         for(String line:lines){

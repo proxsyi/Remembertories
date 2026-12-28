@@ -40,12 +40,12 @@ final class InventoryExtras {
         var e=INSTANCES.get(screen);if(e==null)return;
         e.visible=e.opened&&controlsVisible;
         for(var b:e.widgets){
-            String old=b.getMessage().getString();
+            String old=ProfilePanelLayout.originalLabel(b);
             if(old.equals("Sort ON")||old.equals("Sort OFF")||old.equals("Delete")||old.startsWith("Kit drop:")||old.startsWith("Move to ")){e.rebuild();break;}
         }
         for(var b:e.widgets){
             b.visible=e.visible;
-            String label=b.getMessage().getString();
+            String label=ProfilePanelLayout.originalLabel(b);
             if(label.equals("Preview")||label.equals("Stop")){
                 String wanted=PreviewMode.active(e.controller)?"Stop":"Preview";
                 if(!label.equals(wanted)){b.setMessage(Component.literal(wanted));UiTips.settings((Button)b,wanted);}

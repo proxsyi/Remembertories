@@ -10,7 +10,7 @@ final class DropAwarePlanning {
         if(recovery!=null)return ManualOverrides.effective(sorter,recovery);
         var p=ManualOverrides.effective(sorter,store.get());
         KitSelection.selected(store,inventory);
-        if(DeathRecovery.pending(client,store)||!DropPreferences.enabled(client,store))return p;
+        if(DeathRecovery.hasItems(client,store)||!DropPreferences.enabled(client,store))return p;
         var blocked=QuantityDropPolicy.surplus(true,p,inventory,p.lockedSlots);
         if(blocked.isEmpty())return p;
         var safe=new InventoryPreferences();
