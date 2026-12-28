@@ -66,7 +66,8 @@ public final class DropPreferences {
     public static boolean enabled(Minecraft c,PreferenceStore store){
         if(unreadable)return false;
         Boolean local=local(c);
-        if(local!=null?local:data.global)return true;
+        if(local!=null)return local;
+        if(data.global)return true;
         int selected=KitSelection.current(store);
         if(selected>=0&&layout(c,store,store.get().layouts.get(selected).name()))return true;
         return false;

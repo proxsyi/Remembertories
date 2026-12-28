@@ -17,7 +17,7 @@ final class DelayRangeFields {
         var box=new EditBox(font,0,0,50,20,Component.literal(label));
         box.setHint(Component.literal(label));box.setMaxLength(5);
         box.setValue(Integer.toString(millis));
-        UiTips.set(box,label+" (0–10,000 ms). Equal values use a fixed delay.");
+        UiTips.set(box,"Set "+label.toLowerCase(java.util.Locale.ROOT)+" (ms).");
         return box;
     }
     private static void numeric(EditBox field,String value,Runnable changed){

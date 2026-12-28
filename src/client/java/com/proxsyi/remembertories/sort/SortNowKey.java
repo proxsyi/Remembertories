@@ -38,15 +38,18 @@ public final class SortNowKey {
     }
     public static void attach(Screen screen,RemembertoriesClient controller,BackgroundSorter sorter){
         register();
-        ScreenMouseEvents.beforeMouseClick(screen).register((s,event)->interruptIfActive(sorter));
-        ScreenMouseEvents.beforeMouseRelease(screen).register((s,event)->interruptIfActive(sorter));
-        ScreenMouseEvents.beforeMouseDrag(screen).register((s,event,dx,dy)->interruptIfActive(sorter));
-        ScreenMouseEvents.beforeMouseScroll(screen).register((s,mouseX,mouseY,horizontal,vertical)->interruptIfActive(sorter));
+        VisibleInputGate.install(screen,sorter);
+        ScreenMouseEvents.beforeMouseClick(screen).register((s,event)->{if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
+        ScreenMouseEvents.beforeMouseRelease(screen).register((s,event)->{if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
+        ScreenMouseEvents.beforeMouseDrag(screen).register((s,event,dx,dy)->{if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
+        ScreenMouseEvents.beforeMouseScroll(screen).register((s,mouseX,mouseY,horizontal,vertical)->{if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
         ScreenKeyboardEvents.allowKeyPress(screen).register((s,event)->{
             if(active(sorter)){
+                boolean stop=mapping.matches(event);
+                boolean close=event.key()==InputConstants.KEY_ESCAPE||Minecraft.getInstance().options.keyInventory.matches(event);
+                if(VisibleInputGate.locked(sorter)&&!stop&&!close)return false;
                 interruptIfActive(sorter);
-                // B cancels; every other key keeps its ordinary behavior.
-                return !mapping.matches(event);
+                return !stop;
             }
             Button capture=CAPTURE.remove(s);
             if(capture!=null){
@@ -70,8 +73,7 @@ public final class SortNowKey {
         var b=Button.builder(Component.literal("Sort key: "+mapping.getTranslatedKeyMessage().getString()),button->{
             CAPTURE.put(screen,button);button.setMessage(Component.literal("Press a key…"));
         }).bounds(0,0,100,20).build();
-        b.setTooltip(Tooltip.create(Component.literal("Press a new key to sort now, in or out of your inventory.")));
-        b.setTooltipDelay(java.time.Duration.ZERO);
+        com.proxsyi.remembertories.ui.ScreenFittingTooltip.set(b,com.proxsyi.remembertories.ui.TooltipBullets.format("Press a new key to sort now, in or out of your inventory."));
         widgets.add(b);positions.add(new int[]{0,202,100,20});
         Screens.getWidgets(screen).add(b);
     }

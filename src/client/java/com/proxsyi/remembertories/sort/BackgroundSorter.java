@@ -89,8 +89,7 @@ public final class BackgroundSorter {
             return;
         }
         if (ticks < notBefore || System.nanoTime()<delayUntilNanos || !VisibleSort.ready(this)) return;
-        boolean delayed = VisibleSort.active(this) || preferences.mode == InventoryPreferences.Mode.DELAYED ||
-                (preferences.mode == InventoryPreferences.Mode.AUTO && fallback);
+        boolean delayed=SortPacing.delayed(preferences.mode,SortingContext.server(client),fallback);
         if (!actions.isEmpty()) {
             sendMove(client, player, delayed);
             return;
@@ -99,7 +98,7 @@ public final class BackgroundSorter {
         sourceSlot = -1; expectedCarried = ItemStack.EMPTY;
         var current = cache.read(player);
         if (current.equals(idle)) {SortNowKey.complete(this,client);return;}
-        var move = SlotPlanner.next(ManualOverrides.effective(this,preferences), current);
+        var move = BackgroundTotemProtection.next(ManualOverrides.effective(this,preferences),current,player,manual);
         if (move.isEmpty()) { if(manual){if(!manualMoved)player.sendSystemMessage(Component.literal("Remembertories: nothing to move for this profile."));SortNowKey.complete(this,client);idle=current;} else if(!DropController.tick(this,client,store,current,ticks))idle = current; return; }
         if (!prepare(player, move.get())) { idle = current; SortNowKey.finish(this); return; }
         sendMove(client, player, delayed);
@@ -215,7 +214,7 @@ public final class BackgroundSorter {
         idle = cache.read(player);
         notBefore = ticks + 5;
         if (!RetryGuard.repeated(this, ticks)) return;
-        if (store.get().mode == InventoryPreferences.Mode.AUTO && !fallback) {
+        if (store.get().mode == InventoryPreferences.Mode.AUTO && !fallback && !SortingContext.server(Minecraft.getInstance())) {
             fallback = true;
             notBefore = ticks + 20;
             RetryGuard.reset(this);

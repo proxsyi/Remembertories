@@ -1,6 +1,7 @@
 package com.proxsyi.remembertories.sort;
 
 import java.util.*;
+import com.proxsyi.remembertories.model.VisibleModeSettings;
 import com.proxsyi.remembertories.mixin.ContainerScreenAccessor;
 import com.proxsyi.remembertories.mixin.MousePositionAccessor;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -36,6 +37,7 @@ final class VisibleSort {
         RUNS.put(sorter,new Run(player,inventory));
         if(current!=inventory)client.gui.setScreen(inventory);
         if(client.gui.screen()!=inventory){RUNS.remove(sorter);return false;}
+        VisibleInputGate.install(inventory,sorter);
         if(HOOKED.add(inventory)){
             ScreenEvents.afterForeground(inventory).register((s,g,mx,my,d)->render(sorter,client,g));
             ScreenEvents.remove(inventory).register(s->HOOKED.remove(inventory));
@@ -59,17 +61,19 @@ final class VisibleSort {
         var g=(ContainerScreenAccessor)run.screen;
         double gx=g.remembertoriesLeft()+slot.x+8.0,gy=g.remembertoriesTop()+slot.y+8.0;
         if(gx<0||gy<0||gx>=window.getGuiScaledWidth()||gy>=window.getGuiScaledHeight())return false;
-        var position=NativeCursor.position(window);
+        var position=run.cursorOwned&&!VisibleModeSettings.interruptible()?new double[]{run.x,run.y}:NativeCursor.position(window);
         if(!Double.isFinite(position[0])||!Double.isFinite(position[1]))return false;
         // After opening an inventory the native pointer can still be outside
         // the viewport. Start at the nearest edge on an explicit sort request.
-        // Once owned, a user's departure from our path always cancels.
+        // Interruptible mode yields when the player moves the pointer.
         if(!run.cursorOwned&&(position[0]<0||position[1]<0||position[0]>=window.getScreenWidth()||position[1]>=window.getScreenHeight())){
             position[0]=Math.clamp(position[0],0.0,window.getScreenWidth()-1.0);
             position[1]=Math.clamp(position[1],0.0,window.getScreenHeight()-1.0);
             NativeCursor.point(window,position[0],position[1]);
         }
         run.x=run.fromX=position[0];run.y=run.fromY=position[1];
+        var mouse=(MousePositionAccessor)client.mouseHandler;
+        mouse.remembertoriesX(run.x);mouse.remembertoriesY(run.y);
         run.toX=gx*window.getScreenWidth()/window.getGuiScaledWidth();
         run.toY=gy*window.getScreenHeight()/window.getGuiScaledHeight();
         run.target=slot;run.pointed=null;run.movementStart=System.nanoTime();
@@ -80,7 +84,11 @@ final class VisibleSort {
     }
     static boolean pointerStillOwned(BackgroundSorter sorter,Minecraft client){
         var run=RUNS.get(sorter);
-        return run==null||!run.cursorOwned||NativeCursor.at(client.getWindow(),run.x,run.y);
+        if(run==null||!run.cursorOwned||!VisibleModeSettings.interruptible())return true;
+        var w=client.getWindow();
+        double x=client.mouseHandler.getScaledXPos(w)*w.getScreenWidth()/w.getGuiScaledWidth();
+        double y=client.mouseHandler.getScaledYPos(w)*w.getScreenHeight()/w.getGuiScaledHeight();
+        return Math.abs(x-run.x)<=3&&Math.abs(y-run.y)<=3&&NativeCursor.at(w,run.x,run.y);
     }
     static void clicked(BackgroundSorter sorter,Slot slot){
         var run=RUNS.get(sorter);
@@ -102,6 +110,11 @@ final class VisibleSort {
             var mouse=(MousePositionAccessor)client.mouseHandler;
             mouse.remembertoriesX(run.x);mouse.remembertoriesY(run.y);
             if(t>=1){run.moving=false;run.pointed=run.target;}
+        }
+        if(!run.moving&&run.cursorOwned&&!VisibleModeSettings.interruptible()&&!NativeCursor.at(client.getWindow(),run.x,run.y)){
+            NativeCursor.point(client.getWindow(),run.x,run.y);
+            var mouse=(MousePositionAccessor)client.mouseHandler;
+            mouse.remembertoriesX(run.x);mouse.remembertoriesY(run.y);
         }
         if(run.clicked!=null&&now-run.clickTime<CLICK_NANOS){
             var g=(ContainerScreenAccessor)run.screen;

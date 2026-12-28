@@ -54,7 +54,7 @@ Click a feature to open its instructions. Every guide includes an actual in-game
 3. Click **Preview**. The pulsing full-color icons show the saved layout, not your current items. No items are moved.
 4. Click **Stop** or any inventory slot to exit the preview.
 
-Outside preview, faint ghost icons show where remembered items belong. Toggle those in **Settings → Display → Ghosts**.
+Outside preview, faint ghost icons show where remembered items belong. Toggle those in **Settings → Display → Saved Item Ghosts**.
 
 ![Saved adventure layout preview](docs/screenshots/preview.png)
 
@@ -93,21 +93,26 @@ Your manual inventory changes take priority over automatic sorting.
 <summary><strong>Automatic sorting & adjustable delay</strong></summary>
 
 - Press **B** to sort now, even with the inventory closed. Change the key under **Options → Controls → Key Binds → Inventory**.
-- With [Mod Menu](https://modrinth.com/mod/modmenu), open **Mods → Remembertories → Settings → Sorting**. Toggle **Background: ON / OFF** (off by default).
-- Click the sorting mode to cycle between **Instant**, **Delayed**, and **Auto** (instant with delayed fallback).
+- With [Mod Menu](https://modrinth.com/mod/modmenu), open **Mods → Remembertories → Settings → Sorting**. Toggle **Auto Sort: ON / OFF** (off by default).
+- Click **Speed** to cycle between **Instant**, **Delayed**, and **Auto** (configured delay on Multiplayer, instant in Singleplayer; delayed fallback after rejected Singleplayer actions).
 - Enter the minimum and maximum delay in milliseconds (defaults: **20 ms–500 ms**). Valid edits apply automatically. Visible mode spaces pickup/place clicks; hidden mode spaces complete item moves so it never intentionally leaves items on a hidden cursor.
-- **Visible sort is on by default.** Press B to open your inventory, smoothly move the cursor between slots, pick up and place items directly in their destination slots, with click feedback and no temporary hotbar slots or drops, then close it. Press **B** again or interact to cancel safely. Turn off **Visible sort** in the Sorting tab to sort without opening the inventory.
-- **PvP pause:** attacking another player with a classified weapon pauses sorting for 10 seconds. Cycle **PvP pause** in Sorting to disable it globally or in Survival only. Being attacked, hitting mobs, or swinging at air does not trigger it.
+- **Visible Sort (Locked Cursor) is the default method.** Press B to open your inventory, smoothly move the cursor between slots, pick up and place items directly in their destination slots, with click feedback and no temporary hotbar slots or drops, then close it. Press **B** again, close the inventory, or switch away to cancel. Cycle **Visible Sort (Locked Cursor) → Visible Sort (Mouse Cancel) → Background Sort** to yield to mouse input or sort without opening the inventory. Auto-sort on pickup remains separately off by default.
+- **PvP pause:** attacking another player with a classified weapon pauses sorting for 7 seconds. Cycle **PvP Sorting Pause** in Settings → Anti-Cheat to disable it globally or in Survival only. The optional **Combat Timer** (on by default) shows a seven-segment countdown over the XP bar until the pause expires. Turn it off without changing the pause. The timer setting is unavailable when the pause is disabled in your current game mode. Being attacked, hitting mobs, or swinging at air does not trigger it.
+- **Block auto-totem** (Settings → Anti-Cheat, on by default) prevents background sorting from placing death-protection items in the offhand. The manual B key still works. Disabling either protection may be considered cheating under a server’s rules.
 - Turn **Type sorting** on to match suitable armor, weapons, tools and food when an exact remembered item is unavailable.
 
 ![Sorting options in Mod Menu](docs/screenshots/mod-menu-sorting.png)
+
+![Anti-Cheat settings](docs/screenshots/mod-menu-anti-cheat.png)
+
+![Combat countdown over the XP bar](docs/screenshots/combat-countdown.png)
 
 </details>
 
 <details>
 <summary><strong>Display settings</strong></summary>
 
-Open **Mods → Remembertories → Settings → Display**. Use the gear or Mod Menu. Toggle **Ghosts** for saved-slot backgrounds and **Hover hints** for enlarged preferred-item icons.
+Open **Mods → Remembertories → Settings → Display**. Use the gear or Mod Menu. Toggle **Saved Item Ghosts** for saved-slot backgrounds and **Preferred Item Hints** for enlarged preferred-item icons.
 
 The inventory gear works without Mod Menu. Click **+ / −** to show or hide the extra panels.
 
@@ -118,9 +123,9 @@ The inventory gear works without Mod Menu. Click **+ / −** to show or hide the
 <details>
 <summary><strong>World/server profiles & auto-drop</strong></summary>
 
-- Open **Settings → Profiles & Drop** while in a world or server. Click **Global saves / Local saves** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. New local saves begin empty.
-- **Global drop** enables dropping items outside your saved inventories everywhere. **World drop** overrides or inherits that choice for the current world/server.
-- For a single kit, open **Saves**, select that kit with **‹ / ›**, and toggle **Drop OFF / ON**.
+- Open **Settings → Profiles & Drop** while in a world or server. Click **Global saves / Local saves** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. Global is the default. New local saves begin empty. Select a saved profile and click **Move to Local / Move to Global** to transfer it; existing names are never overwritten, and an auto-drop opt-in is not transferred.
+- **Global: Drop extras / Keep extras** sets the default. **Local: Use global / Drop extras / Keep extras** overrides both global and kit drop for the current world/server.
+- For a single kit, open **Saves**, select that kit with **‹ / ›**, and toggle **Kit drop: OFF / ON** to opt in for that kit when Local uses global. Auto-sort must be enabled for automatic drops.
 
 **Auto-drop is off by default.** Enable it only when you want unwanted items physically dropped on the ground.
 

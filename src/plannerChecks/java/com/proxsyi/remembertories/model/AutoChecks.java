@@ -51,5 +51,24 @@ final class AutoChecks {
         check(!CombatSettings.Mode.EXCEPT_SURVIVAL.enabled(true)&&CombatSettings.Mode.EXCEPT_SURVIVAL.enabled(false),"survival exclusion");
         check(!CombatSettings.Mode.OFF.enabled(true)&&!CombatSettings.Mode.OFF.enabled(false),"global off");
         System.out.println("PASS PvP preference modes");
+        var preferred=new InventoryPreferences();
+        var totem=item("resurrection","");var shield=item("shield","");
+        preferred.rules.add(new InventoryPreferences.Rule(totem,InventoryPreferences.Condition.ALWAYS,"",List.of(36)));
+        preferred.rules.add(new InventoryPreferences.Rule(shield,InventoryPreferences.Condition.ALWAYS,"",List.of(36)));
+        var contents=inventory();contents.set(19,totem);contents.set(20,shield);
+        var move=SlotPlanningPolicy.next(preferred,contents,(from,to)->to!=36||from!=19);
+        check(move.orElseThrow().equals(new SlotPlanner.Swap(20,36)),"blocked preferred item does not suppress allowed fallback");
+        check(SlotPlanner.next(preferred,contents).orElseThrow().equals(new SlotPlanner.Swap(19,36)),"unrestricted manual sort preserves preference");
+        System.out.println("PASS background offhand protection preserves alternative preferred item");
+        check(!SortPacing.delayed(InventoryPreferences.Mode.AUTO,false,false),"single-player Auto instant");
+        check(SortPacing.delayed(InventoryPreferences.Mode.AUTO,true,false),"multiplayer Auto delayed");
+        check(SortPacing.delayed(InventoryPreferences.Mode.AUTO,false,true),"single-player Auto fallback");
+        check(!SortPacing.delayed(InventoryPreferences.Mode.INSTANT,true,true),"explicit Instant");
+        check(SortPacing.delayed(InventoryPreferences.Mode.DELAYED,false,false),"explicit Delayed");
+        System.out.println("PASS Auto pacing uses multiplayer delay and single-player instant");
+        check(TooltipText.bullets("Open settings. Select a profile!").equals(List.of("Open settings.","Select a profile!")),"one sentence per line");
+        check(TooltipText.bullets("Choose a delay").equals(List.of("Choose a delay.")),"single line and punctuation");
+        System.out.println("PASS tooltip formatting uses one sentence per line");
+
     }
 }

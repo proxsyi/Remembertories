@@ -5,8 +5,7 @@ import java.time.Duration;
 
 final class UiTips {
     static void set(AbstractWidget widget,String text){
-        widget.setTooltip(Tooltip.create(Component.literal(text)));
-        widget.setTooltipDelay(Duration.ZERO);
+        ScreenFittingTooltip.set(widget,TooltipBullets.format(text));
     }
     static void delay(AbstractWidget widget){widget.setTooltipDelay(Duration.ZERO);}
     static void settings(Button b,String label){

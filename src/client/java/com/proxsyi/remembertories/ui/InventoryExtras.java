@@ -119,8 +119,8 @@ final class InventoryExtras {
             if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());
             controller.preview(-1);sorter.reset();layoutIndex=Math.max(0,KitSelection.current(store));
             confirm="";message="";rebuild();var left=PersistentSettings.get(screen);if(left!=null)left.rebuild();
-        });UiTips.set(scopeButton,"Local saves belong to this world or server. Global saves work everywhere.");scopeButton.active=store.hasContext();
-        UiTips.set(button("New Profile",0,22,100,()->InventoryControls.newProfile(screen)),"Save the current inventory as a new named profile.");
+        });UiTips.set(scopeButton,"Global: all worlds and servers. Local: current world or server.");scopeButton.active=store.hasContext();
+        UiTips.set(button("New Profile",0,22,100,()->InventoryControls.newProfile(screen)),"Create a new profile.");
         if(p.layouts.isEmpty())return;
         layoutIndex=Math.clamp(layoutIndex,0,p.layouts.size()-1);
         int idx=layoutIndex;var l=p.layouts.get(idx);
@@ -128,7 +128,7 @@ final class InventoryExtras {
         button("Priority "+(idx+1),22,154,56,()->{}).active=false;
         button("›",78,44,22,()->{if(layoutIndex+1<p.layouts.size())layoutIndex++;controller.preview(layoutIndex);rebuild();}).active=idx+1<p.layouts.size();
         name=edit(l.name(),"Profile name",22,44,56);name.setMaxLength(64);
-        UiTips.set(button("Save Profile",0,110,100,()->InventoryControls.beginSave(screen,idx,name.getValue())),"Update this profile with the current inventory and edited name.");
+        UiTips.set(button("Save Profile",0,110,100,()->InventoryControls.beginSave(screen,idx,name.getValue())),"Update this saved profile.");
         button(l.enabled()?"Sort ON":"Sort OFF",0,88,100,()->{p.layouts.set(idx,new InventoryPreferences.Layout(l.name(),l.slots(),!l.enabled()));changed();});
         button("↑",0,154,22,()->{if(idx>0){Collections.swap(p.layouts,idx,idx-1);layoutIndex--;controller.preview(layoutIndex);changed();}}).active=idx>0;
         button("↓",78,154,22,()->{if(idx+1<p.layouts.size()){Collections.swap(p.layouts,idx,idx+1);layoutIndex++;controller.preview(layoutIndex);changed();}}).active=idx+1<p.layouts.size();
@@ -137,11 +137,15 @@ final class InventoryExtras {
             if(!authorize("remove-layout","Click Delete again"))return;
             DropPreferences.setLayout(client,store,l.name(),false);p.layouts.remove(idx);controller.preview(-1);changed();
         });
-        button(DropPreferences.layout(client,store,l.name())?"Drop ON":"Drop OFF",50,66,50,()->{
+        UiTips.set(button(DropPreferences.layout(client,store,l.name())?"Kit drop: ON":"Kit drop: OFF",50,66,50,()->{
             boolean on=DropPreferences.layout(client,store,l.name());
             message=DropPreferences.setLayout(client,store,l.name(),!on)?"Saved":"Save failed";sorter.invalidate();rebuild();
-        });
+        }),"Drop extras for this kit. Local override takes priority.");
         KitControls.add(screen,widgets,positions,store,sorter,l.name(),176);
+        var move=new MoveProfileAction(client,screen,store,sorter,controller,l);
+        var moveButton=button(store.usingScope()?"Move to Global":"Move to Local",0,198,100,move);
+        move.bind(moveButton);moveButton.active=store.hasContext();
+        UiTips.set(moveButton,"Move this saved profile. Rules and locks stay in their scope. Auto-drop is not transferred.");
     }
     private void rules(){
         var p=store.get();

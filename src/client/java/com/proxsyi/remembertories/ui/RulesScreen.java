@@ -64,8 +64,7 @@ public final class RulesScreen extends Screen {
                         if(!slots.remove(s))slots.add(s);rebuildWidgets();
                     }
                 });
-                button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                    (s<9?"Hotbar ":"Inventory ")+(s<9?s+1:s-8))));
+                UiTips.set(button,"Select "+(s<9?"hotbar slot ":"inventory slot ")+(s<9?s+1:s-8)+".");
             }
         }
         int y=gridY+85;

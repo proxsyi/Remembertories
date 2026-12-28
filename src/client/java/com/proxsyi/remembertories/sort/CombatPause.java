@@ -10,12 +10,13 @@ import net.minecraft.world.level.GameType;
 
 /** Only outgoing player-targeted weapon attacks; no damage or incoming-hit listener. */
 final class CombatPause {
-    private static final long COOLDOWN_NANOS=10_000_000_000L;
+    private static final long COOLDOWN_NANOS=7_000_000_000L;
     private static boolean installed;
     private static LocalPlayer owner;
     private static long until;
 
     static void install(){
+        CombatHud.install();
         if(installed)return;
         installed=true;
         AttackEntityCallback.EVENT.register((attacker,level,hand,target,hit)->{

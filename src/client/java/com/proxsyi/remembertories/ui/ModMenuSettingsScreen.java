@@ -2,6 +2,7 @@ package com.proxsyi.remembertories.ui;
 
 import com.proxsyi.remembertories.model.*;
 import com.proxsyi.remembertories.sort.BackgroundSorter;
+import com.proxsyi.remembertories.sort.SortingContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -18,9 +19,9 @@ public final class ModMenuSettingsScreen extends Screen {
     public ModMenuSettingsScreen(Screen parent,PreferenceStore store,BackgroundSorter sorter){
         super(Component.literal("Remembertories"));this.parent=parent;this.store=store;this.sorter=sorter;
     }
-    private int panelWidth(){return Math.max(90,Math.min(306,width-20));}
+    private int panelWidth(){return Math.max(90,Math.min(360,width-20));}
     private int left(){return (width-panelWidth())/2;}
-    private int top(){return Math.max(24,height/2-(tab==Tab.SORTING?94:58));}
+    private int top(){return Math.max(24,height/2-(!AntiCheatTab.active(this)&&tab==Tab.SORTING?82:58));}
     private Button button(String label,String tooltip,int x,int y,int w,Runnable action){
         var b=addRenderableWidget(Button.builder(Component.literal(label),v->action.run()).bounds(x,y,w,20).build());
         UiTips.set(b,tooltip);return b;
@@ -29,71 +30,84 @@ public final class ModMenuSettingsScreen extends Screen {
         int w=(panelWidth()-6)/2;
         return button(label,tooltip,left()+col*(w+6),top()+27+row*24,w,action);
     }
-    private void refreshConfig(){message=store.save()?"Saved":"Could not save";sorter.reset();rebuildWidgets();}
+    private void refreshConfig(){message=store.save()?"":"Could not save";sorter.reset();rebuildWidgets();}
     @Override protected void init(){
         if(store==null||sorter==null){button("Back","Return to Mod Menu.",left(),top()+80,panelWidth(),this::onClose);return;}
-        String[] titles={"Sorting","Display","Profiles & Drop"};
-        String[] tips={"Sorting speed and matching behavior.","Inventory controls and item overlays.","Global or world/server profiles and automatic item dropping."};
-        int tw=(panelWidth()-8)/3;
+        String[] titles={"Sorting","Display",panelWidth()<306?"Profiles":"Profiles & Drop"};
+        String[] tips={"Sorting and matching.","Inventory item overlays.","Profile scope and auto-drop."};
+        int tw=(panelWidth()-12)/4;
+        boolean anti=AntiCheatTab.active(this);
         for(int i=0;i<titles.length;i++){
             Tab selected=Tab.values()[i];
-            button(titles[i],tips[i],left()+i*(tw+4),top(),tw,()->{tab=selected;message="";rebuildWidgets();}).active=tab!=selected;
+            button(titles[i],tips[i],left()+i*(tw+4),top(),tw,()->{AntiCheatTab.clear(this);tab=selected;message="";rebuildWidgets();}).active=anti||tab!=selected;
         }
+        button("Anti-Cheat","PvP and offhand safeguards.",left()+3*(tw+4),top(),tw,new AntiCheatTab(this)).active=!anti;
         var p=store.get();
-        switch(tab){
+        if(anti){
+                var combat=new CombatModeAction();
+                var combatButton=add(CombatModeAction.label(),"",0,0,combat);
+                combat.bind(combatButton);
+                SafetyTooltip.set(combatButton,"ON: Hitting a player with a weapon enters combat for 7 seconds.\nSorting pauses until the combat timer ends.\nNo Survival: Disable combat pause in Survival.\nOFF: Allow sorting during PvP.");
+                var totem=new AutoTotemAction(sorter::reset);
+                var totemButton=add(AutoTotemAction.label(),"",0,1,totem);
+                totem.bind(totemButton);
+                SafetyTooltip.set(totemButton,"ON: Prevent automatic Totem of Undying placement in Offhand.\nOFF: Allow automatic placement in Offhand.\nManual Sort Now is unaffected.");
+                var displayAction=new CombatDisplayAction();
+                var display=add(CombatDisplayAction.label(),"",1,0,displayAction);
+                displayAction.bind(combatButton,display);
+        }else switch(tab){
             case SORTING->{
-                add(p.enabled?"Background: ON":"Background: OFF","Toggle background sorting. The Sort Now key still works when background sorting is off.",0,0,()->{p.enabled=!p.enabled;refreshConfig();});
-                add(switch(p.mode){case AUTO->"Auto (instant)";case INSTANT->"Instant";case DELAYED->"Delayed";},"Choose instant sorting, delayed sorting, or automatic fallback.",0,1,()->{
+                var background=add(p.enabled?"Auto Sort: ON":"Auto Sort: OFF","",0,0,()->{p.enabled=!p.enabled;refreshConfig();});
+                SafetyTooltip.set(background,"ON: Sort automatically when items are picked up or used.\nOFF: Sort only when using the Sort Now key.");
+                var speed=add(switch(p.mode){case AUTO->"Speed: Auto";case INSTANT->"Speed: Instant";case DELAYED->"Speed: Delayed";},"",0,1,()->{
                     p.mode=InventoryPreferences.Mode.values()[(p.mode.ordinal()+1)%3];refreshConfig();
                 });
-                add("Type sorting: "+(TypeSort.enabled()?"ON":"OFF"),"Match compatible armor, weapons, tools and food when exact saved items are unavailable.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
-                add(p.visibleSort?"Visible sort: ON":"Visible sort: OFF","Open inventory, move the cursor between slots, swap without dropping, and close when done. Manual actions interrupt sorting.",1,1,()->{p.visibleSort=!p.visibleSort;refreshConfig();});
-                var combat=new CombatModeAction();
-                combat.bind(add(CombatModeAction.label(),
-                    "After attacking another player with a weapon, pause sorting for 10 seconds. No survival excludes Survival mode; incoming damage never triggers this.",
-                    2,0,combat));
+                SafetyTooltip.set(speed,"Auto: Use delay in Multiplayer and sort instantly in Singleplayer.\nInstant: Sort without an added delay.\nDelayed: Use the configured delay range.");
+                add("Type Sorting: "+(TypeSort.enabled()?"ON":"OFF"),"ON: Find compatible armor, weapons, tools, and food.\nOFF: Match the specific saved item.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
+                var visible=add(VisibleModeSettings.label(p),"",1,1,()->{if(VisibleModeSettings.cycle(p))refreshConfig();else{message="Could not save";rebuildWidgets();}});
+                SafetyTooltip.set(visible,"Locked Cursor: Open Inventory and control the cursor until sorting finishes.\nMouse Cancel: Stop when you move your mouse.\nBackground Sort: Sort without opening Inventory.\nClose Inventory or press Sort Now again to cancel.");
                 var fields=new DelayRangeFields[1];
                 var delay=new DelayRangeFields(font,p,()->{
                     if(fields[0]==null)return;
                     int prevMin=p.delayMinMs(),prevMax=p.delayMaxMs();
                     if(!fields[0].apply(p)){message="Enter valid min/max (0–10,000 ms).";return;}
                     if(p.delayMinMs()==prevMin&&p.delayMaxMs()==prevMax){message="";return;}
-                    if(store.save()){message="Saved";sorter.reset();}
+                    if(store.save()){message="";sorter.reset();}
                     else {p.setDelayRange(prevMin,prevMax);message="Could not save delay";}
                 });
                 fields[0]=delay;
                 int w=(panelWidth()-6)/2;
-                delay.min.setRectangle(w,20,left(),top()+108);
-                delay.max.setRectangle(w,20,left()+w+6,top()+108);
+                delay.min.setRectangle(w,20,left(),top()+84);
+                delay.max.setRectangle(w,20,left()+w+6,top()+84);
                 addRenderableWidget(delay.min);addRenderableWidget(delay.max);
             }
             case DISPLAY->{
-                add(p.ghosts?"Ghosts: ON":"Ghosts: OFF","Show remembered items faintly behind the real inventory items.",0,0,()->{p.ghosts=!p.ghosts;refreshConfig();});
-                add("Hover hints: "+(HoverSettings.enabled()?"ON":"OFF"),"Show enlarged preferred-item icons when hovering a preferred slot.",0,1,()->{HoverSettings.toggle();rebuildWidgets();});
+                add(p.ghosts?"Saved Item Ghosts: ON":"Saved Item Ghosts: OFF","ON: Show faint saved items behind real Inventory items.\nOFF: Hide saved item previews.",0,0,()->{p.ghosts=!p.ghosts;refreshConfig();});
+                add("Preferred Item Hints: "+(HoverSettings.enabled()?"ON":"OFF"),"ON: Hover a preferred slot to see its accepted items.\nOFF: Hide the preferred-item popup.",0,1,()->{HoverSettings.toggle();rebuildWidgets();});
             }
             case PROFILES->{
-                add("Kit: "+(KitSelection.auto()?"Auto":KitSelection.selectedName()),"Return to automatic matching of the closest saved inventory.",0,0,()->{KitSelection.selectAuto();sorter.reset();rebuildWidgets();});
-                add(store.scopeLabel(),"Local saves belong to this world or server. Global saves work everywhere.",0,1,()->{if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());sorter.reset();rebuildWidgets();}).active=store.hasContext();
-                add("Global drop: "+(DropPreferences.global()?"ON":"OFF"),"Opt in to automatically dropping items outside enabled saved inventories globally.",1,0,()->{
+                add("Kit: "+(KitSelection.auto()?"Auto":KitSelection.selectedName()),"Auto: Select the saved kit closest to your current Inventory.\nNamed kit: Use that saved Inventory.",0,0,()->{KitCycle.next(store);sorter.reset();rebuildWidgets();});
+                add(store.scopeLabel(),"Global: Use saves in every world and server.\nLocal: Use saves only in this world or server.",0,1,()->{if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());sorter.reset();rebuildWidgets();}).active=store.hasContext();
+                add("Global: "+(DropPreferences.global()?"Drop extras":"Keep extras"),"Drop extras: Automatically drop items not in a saved kit.\nKeep extras: Do not enable dropping globally.",1,0,()->{
                     message=DropPreferences.setGlobal(!DropPreferences.global())?"Saved":"Could not save";sorter.reset();rebuildWidgets();
                 });
                 Boolean local=DropPreferences.local(Minecraft.getInstance());
-                add("World drop: "+(local==null?"inherit":local?"ON":"OFF"),"Override global auto-drop for this world or server, or inherit the global setting.",1,1,()->{
+                add("Local: "+(local==null?"Use global":local?"Drop extras":"Keep extras"),"Use global: Follow global and kit settings.\nDrop extras: Drop unwanted items in this world or server.\nKeep extras: Never auto-drop here.",1,1,()->{
                     Boolean next=local==null?Boolean.TRUE:local?Boolean.FALSE:null;
                     message=DropPreferences.setLocal(Minecraft.getInstance(),next)?"Saved":"Could not save";sorter.reset();rebuildWidgets();
                 }).active=store.hasContext();
             }
         }
-        button("Done","Return to the previous screen.",left(),top()+(tab==Tab.SORTING?132:86),panelWidth(),this::onClose);
+        button("Done","Return to the inventory.",left(),top()+(!anti&&tab==Tab.SORTING?108:86),panelWidth(),this::onClose);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         super.extractRenderState(g,mx,my,delta);g.centeredText(font,title,width/2,Math.max(6,top()-17),0xFFFFFFFF);
-        if(tab==Tab.SORTING&&store!=null&&sorter!=null){
+        if(!AntiCheatTab.active(this)&&tab==Tab.SORTING&&store!=null&&sorter!=null){
             int w=(panelWidth()-6)/2;
-            g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+97,0xFFDADADA);
-            g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+97,0xFFDADADA);
+            g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+73,0xFFDADADA);
+            g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+73,0xFFDADADA);
         }
-        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+(tab==Tab.SORTING?156:112)),0xFFE7D09B);
+        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+(!AntiCheatTab.active(this)&&tab==Tab.SORTING?132:112)),0xFFE7D09B);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }

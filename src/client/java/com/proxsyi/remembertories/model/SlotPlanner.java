@@ -28,33 +28,6 @@ public final class SlotPlanner {
     }
 
     public static Optional<Swap> next(InventoryPreferences preferences, List<ItemSpec> inventory) {
-        var targets = AvailableTargets.resolve(preferences, inventory);
-        Set<Integer> protectedSlots = new HashSet<>(preferences.lockedSlots);
-        Set<Integer> preferredSlots=new HashSet<>();
-        var ids=inventory.stream().map(ItemSpec::id).toList();
-        for(var rule:preferences.rules)if(rule.applies(ids))for(int slot:rule.slots()){
-            var selected=targets.get(slot);
-            if(selected!=null&&selected.equals(rule.item()))preferredSlots.add(slot);
-        }
-        for (var target : targets.entrySet()) {
-            int slot = target.getKey();
-            ItemSpec item = target.getValue();
-            int best = TypeSort.score(item,inventory.get(slot),slot), source = -1;
-            for (int candidate = 0; candidate < inventory.size(); candidate++) {
-                if (candidate == slot || inventory.get(candidate).incomplete() || inventory.get(slot).incomplete() || protectedSlots.contains(candidate) || (candidate>=37 && !targets.containsKey(candidate))) continue;
-                int score = TypeSort.score(item,inventory.get(candidate),slot);
-                var ownTarget=targets.get(candidate);
-                // A preferred destination is allowed to refill from a lower-priority saved location.
-                if (!preferredSlots.contains(slot) && ownTarget!=null && TypeSort.score(ownTarget,inventory.get(candidate),candidate)>=score && score>0) continue;
-                if (candidate>=37 && !inventory.get(slot).empty() && TypeSort.score(inventory.get(candidate),inventory.get(slot),candidate)==0) continue;
-                if (score > best || (score == best && source >= 0 &&
-                        targets.containsKey(source) && !targets.containsKey(candidate))) {
-                    best = score; source = candidate;
-                }
-            }
-            if (source >= 0) return Optional.of(new Swap(source, slot));
-            if (best > 0) protectedSlots.add(slot);
-        }
-        return Optional.empty();
+        return SlotPlanningPolicy.unrestricted(preferences,inventory);
     }
 }
