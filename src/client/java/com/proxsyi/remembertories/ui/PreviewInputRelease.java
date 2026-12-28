@@ -5,5 +5,5 @@ import java.util.*;
 final class PreviewInputRelease {
     private static final Set<Screen> CONSUMED=Collections.newSetFromMap(new WeakHashMap<>());
     static void mark(Screen s){CONSUMED.add(s);}
-    static boolean allow(Screen s,MouseButtonEvent event){return !CONSUMED.remove(s);}
+    static boolean allow(Screen s,MouseButtonEvent event){if(!CONSUMED.remove(s))return true;PreviewEditor.release(s,event);return false;}
 }

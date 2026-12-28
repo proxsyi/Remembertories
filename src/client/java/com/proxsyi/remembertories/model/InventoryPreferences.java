@@ -71,6 +71,7 @@ public final class InventoryPreferences {
         if (rules == null) rules = new ArrayList<>();
         if (lockedSlots == null) lockedSlots = new HashSet<>();
         layouts = new ArrayList<>(layouts.stream().filter(Objects::nonNull).limit(100).toList());
+        for(int i=0;i<layouts.size();i++){var l=layouts.get(i);if(!l.enabled())layouts.set(i,new Layout(l.name(),l.slots(),true));}
         rules = new ArrayList<>(rules.stream().filter(Objects::nonNull).limit(100).toList());
         lockedSlots.removeIf(i -> i == null || i < 0 || i >= SLOT_COUNT);
     }

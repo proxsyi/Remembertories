@@ -39,7 +39,7 @@ Click a feature to open its instructions. Every guide includes an actual in-game
 
 - To create a saved inventory, arrange the items, click **New Profile**, enter a unique name, and confirm. Repeat for each kit. To update a saved kit, choose it and click **Save Profile**.
 - Open the saved inventories panels using **+**. Use **‹ / ›** to find a saved inventory. Rename it in the name field and click **Save Profile** to update it.
-- Click **Sort ON / OFF** to include or exclude that kit from sorting. Use **↑ / ↓** to change its priority. Click **Delete** twice to remove a saved layout.
+- All saved inventories are available for sorting. Use **↑ / ↓** to change priority. Click **Delete Profile** twice to remove a saved inventory.
 - Click the **Kit** control to select the viewed kit. Click it again to return to **Auto**, which chooses your closest matching enabled inventory and uses priority to break close matches.
 
 ![Saved adventure kit and preferred slots](docs/screenshots/inventory.png)
@@ -51,8 +51,8 @@ Click a feature to open its instructions. Every guide includes an actual in-game
 
 1. Open the inventory, click **+** to show saved inventories.
 2. Use **‹ / ›** to find the saved inventory you want to view.
-3. Click **Preview**. The pulsing full-color icons show the saved layout, not your current items. No items are moved.
-4. Click **Stop** or any inventory slot to exit the preview.
+3. Click **Preview**. The pulsing full-color icons show the saved layout, not your current items. Your real items are not moved.
+4. Click a remembered item and then a destination slot, or drag it to swap positions. Changes save immediately to the profile, never your live inventory. Click **Stop** to exit the preview.
 
 Outside preview, faint ghost icons show where remembered items belong. Toggle those in **Settings → Display → Saved Item Ghosts**.
 
@@ -121,9 +121,9 @@ The inventory gear works without Mod Menu. Click **+ / −** to show or hide the
 <details>
 <summary><strong>World/server profiles & auto-drop</strong></summary>
 
-- Open **Settings → Profiles & Drop** while in a world or server. Click **Saved Inventories: Global / Local** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. Global is the default. New local saves begin empty. Select a saved profile and click **Move to Local / Move to Global** to transfer it; existing names are never overwritten, and an auto-drop opt-in is not transferred.
+- Open **Settings → Profiles & Drop** while in a world or server. Click **Saved Inventories: Global / Local** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. Global is the default. New local saves begin empty. Select a saved profile and click **Convert to Local profile / Convert to Global profile** to transfer it; existing names are never overwritten, and an auto-drop opt-in is not transferred.
 - **Global Auto-Drop: ON / OFF** sets the global default. **Local Auto-Drop: Use Global / ON / OFF** can override global and kit drop for the current world or server.
-- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Kit drop: OFF / ON** to opt in for that kit when Local Auto-Drop is set to Use Global. Auto-sort must be enabled for automatic drops.
+- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Profile Auto-Drop: OFF / ON** to opt in for that kit when Local Auto-Drop is set to Use Global. Auto-sort must be enabled for automatic drops.
 
 **Auto-drop is off by default.** Enable it only when you want unwanted items physically dropped on the ground.
 

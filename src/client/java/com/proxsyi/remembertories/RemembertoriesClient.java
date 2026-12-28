@@ -25,10 +25,10 @@ public final class RemembertoriesClient implements ClientModInitializer {
         int current=KitSelection.auto()?-1:KitSelection.current(store);
         int next=Math.floorMod(current+1+delta,count+1)-1;
         if(next<0)KitSelection.selectAuto();else KitSelection.select(layouts.get(next).name());
-        preview=next;sorter.reset();
+        preview(next);sorter.reset();
     }
 
-    public void preview(int index){ preview=index; if(index<0)PreviewMode.set(this,false); }
+    public void preview(int index){ preview=index; PreviewEditor.select(this,index); if(index<0)PreviewMode.set(this,false); }
 
     public String previewTitle() {
         var layouts = store.get().layouts;

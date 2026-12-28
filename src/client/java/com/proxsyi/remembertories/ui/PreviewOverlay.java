@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import java.util.*;
 
-/** A read-only saved layout replaces the rendered player inventory while previewing. */
+/** An editable saved layout replaces the rendered player inventory while previewing. */
 public final class PreviewOverlay {
     private record Frame(int left,int top,int width,String title,Map<Integer,ItemSpec> items,LocalPlayer player){}
     private static final Map<Screen,Frame> FRAMES=new WeakHashMap<>();
@@ -31,7 +31,7 @@ public final class PreviewOverlay {
         if(frame==null||EDITING.contains(screen)||frame.player()!=Minecraft.getInstance().player)return;
         var font=Minecraft.getInstance().font;
         int center=frame.left()+frame.width()/2, nameY=Math.max(2,frame.top()-24);
-        String legend="Preview • click a slot to exit";
+        String legend="Preview • click or drag to edit";
         int half=Math.max(font.width(frame.title()),font.width(legend))/2+5;
         g.fill(center-half,nameY-3,center+half,nameY+20,0xD0111111);
         g.centeredText(font,frame.title(),center,nameY,0xFFFFFFFF);
@@ -51,5 +51,6 @@ public final class PreviewOverlay {
             var slot=slots[entry.getKey()];
             if(slot!=null)PreviewPulse.draw(g,entry.getValue(),frame.left()+slot.x,frame.top()+slot.y,true);
         }
+        PreviewEditor.drawSelection(screen,g,frame.left(),frame.top(),frame.player());
     }
 }

@@ -37,9 +37,8 @@ final class ProfilePanelLayout {
                 position(b,left,index,col,w,visible);
             }else{
                 // Preview, enabled state and dropping are distinct; destructive actions at bottom.
-                int index=switch(row){case 66->col==0?0:2;case 88->1;case 110->3;case 132->4;case 198->right.width()>=136?4:5;default->0;};
-                if(right.width()>=136&&(row==110||row==132)){position(b,right,3,row==110?0:50,50,visible);}
-                else position(b,right,index,0,100,visible);
+                int index=switch(row){case 66->col==0?0:1;case 110->2;case 132->3;case 198->4;default->0;};
+                position(b,right,index,0,100,visible);
             }
         }
     }

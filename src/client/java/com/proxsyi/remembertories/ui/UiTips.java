@@ -16,11 +16,11 @@ final class UiTips {
             case "↓"->"Move this entry to a lower priority.";
             case "✓"->"Save the edited value.";
             case "×"->"Close the settings panel.";
-            case "Remove","Delete"->"Delete this saved inventory.";
+            case "Remove","Delete","Delete Profile"->"Delete this saved inventory. Click twice to confirm.";
             case "Save"->"Save the edited inventory name.";
             case "Remove rule"->"Delete the selected preferred-slot rule.";
-            case "Preview"->"Show this inventory's remembered slots.";
-            case "Stop"->"Exit saved inventory preview.";
+            case "Preview"->"Preview and edit the saved inventory. Click or drag items to rearrange them.";
+            case "Stop"->"Stop editing the saved inventory. Changes have already been saved.";
             case "Sort ON","Sort OFF"->"Include or exclude this saved inventory from automatic sorting.";
             case "Drop ON","Drop OFF"->"Automatically drop items outside enabled saved inventories.";
             case "Use held"->"Use the exact item in your main hand.";
