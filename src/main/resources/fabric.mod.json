@@ -37,7 +37,8 @@
     "issues": "https://github.com/proxsyi/Remembertories/issues"
   },
   "suggests": {
-    "modmenu": "*"
+    "modmenu": "*",
+    "invmove": "*"
   },
   "icon": "assets/remembertories/icon.png"
 }
