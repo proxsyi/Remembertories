@@ -35,6 +35,7 @@ public final class TypeSort {
         if(item==null||item.empty())return "";
         if(isSelector(item))return item.id().substring(PREFIX.length());
         for(String tag:item.tags())if(tag.startsWith(PREFIX+"armor/"))return tag.substring(PREFIX.length());
+        if(ItemFamily.utility(item.tags()))return "tools";
         for(String tag:item.tags())if(tag.startsWith(PREFIX))return tag.substring(PREFIX.length());
         return "";
     }
@@ -55,9 +56,16 @@ public final class TypeSort {
         String category=category(desired),other=category(actual);
         boolean equipment=category.startsWith("armor")||category.equals("weapons")||category.equals("tools");
         int rank=equipment?EquipmentQuality.ranking(actual):0;
-        if(selector)return accepts(category,other,slot)?10_000+rank:0;
+        if(selector)return (accepts(category,other,slot)||slot<37&&ItemRoles.selector(category,actual))?10_000+rank:0;
         if(exact>=50_000)return exact+rank;
-        if(exact>0)return 20_000+rank+Math.min(1000,exact-1000);
+        if(exact>0&&!ItemRoles.conflict(desired,actual))return 20_000+rank+Math.min(1000,exact-1000);
+        if(enabled&&(category.equals("weapons")||category.equals("tools"))){
+            // A concrete bow, sword or tool is not a request for any equipment
+            // in its broad category. Cross-namespace alternatives need family evidence.
+            if(ItemRoles.conflict(desired,actual))return 0;
+            if(ItemFamily.same(desired,actual))return 20_000+rank;
+            return (slot<9||slot>=36)&&ItemRoles.compatible(desired,actual)?2_000+rank:0;
+        }
         if(enabled&&(slot<9||slot>=36)&&accepts(category,other,slot))return 2_000+rank;
         return 0;
     }

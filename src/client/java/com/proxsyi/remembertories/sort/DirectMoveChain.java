@@ -20,7 +20,7 @@ final class DirectMoveChain {
             if(from==InventoryPreferences.OFFHAND)return !stacks[to].has(DataComponents.DEATH_PROTECTION);
             return true;
         });
-        return DirectChainPlanner.plan(first,specs,targets,prefs.lockedSlots,(from,to)->{
+        return GlobalSlotAssignment.path(first,specs,targets,prefs,(from,to)->{
             Slot origin=slots[from],dest=slots[to];
             if(origin==null||dest==null||!origin.mayPickup(player)||!dest.mayPickup(player))return false;
             ItemStack held=stacks[from],occupied=to==first.source()?ItemStack.EMPTY:stacks[to];

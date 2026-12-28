@@ -18,7 +18,7 @@ final class ItemCategories {
             if(!slot.isEmpty())tags.add(TypeSort.PREFIX+"armor/"+slot);
         }
         if(stack.has(DataComponents.FOOD))tags.add(TypeSort.PREFIX+"food");
-        if(WeaponClassification.weapon(stack))tags.add(TypeSort.PREFIX+"weapons");
+        if(WeaponClassification.weapon(stack)&&!com.proxsyi.remembertories.model.ItemFamily.utility(List.copyOf(tags)))tags.add(TypeSort.PREFIX+"weapons");
         if(stack.has(DataComponents.TOOL)&&!tags.contains(TypeSort.PREFIX+"weapons"))tags.add(TypeSort.PREFIX+"tools");
         int material=EquipmentQuality.material(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),List.copyOf(tags));
         if(material>=0)tags.add(EquipmentQuality.PREFIX+"tier/"+material);

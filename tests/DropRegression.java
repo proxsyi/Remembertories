@@ -23,6 +23,7 @@ public final class DropRegression implements FabricClientGameTest {
  server.runCommand("item replace entity @p hotbar.1 with minecraft:golden_apple 64");
  server.runCommand("item replace entity @p hotbar.2 with minecraft:iron_sword");
  server.runCommand("item replace entity @p hotbar.3 with minecraft:diamond_pickaxe");
+ server.runCommand("item replace entity @p hotbar.8 with minecraft:bow");
  world.getConnection().waitForClientboundPackets();c.waitTicks(3);
  c.runOnClient(mc->{var store=ModMenuAccess.store();store.setScope(false);var p=store.get();p.enabled=false;p.mode=InventoryPreferences.Mode.DELAYED;p.setDelayRange(200,200);p.layouts.clear();p.rules.clear();p.lockedSlots.clear();p.layouts.add(new InventoryPreferences.Layout("DropQA",InventoryView.remember(mc.player),true));DropPreferences.setGlobal(false);DropPreferences.setLayout(mc,store,"DropQA",true);KitSelection.select("DropQA");StackQuantitySettings.setExact(false);StackCombineSettings.setEnabled(true);while(!p.visibleSort||VisibleModeSettings.interruptible())VisibleModeSettings.cycle(p);store.save();ModMenuAccess.sorter().reset();});
  // Two occupied assigned slots must be cleared by THROW, never picked up or staged.
@@ -33,16 +34,19 @@ public final class DropRegression implements FabricClientGameTest {
  server.runCommand("item replace entity @p hotbar.5 with minecraft:diamond_pickaxe");
  server.runCommand("item replace entity @p hotbar.6 with minecraft:golden_apple 64");
  server.runCommand("item replace entity @p hotbar.7 with minecraft:golden_apple 64");
+ server.runCommand("item replace entity @p hotbar.8 with minecraft:wooden_sword");
+ server.runCommand("item replace entity @p inventory.1 with minecraft:bow");
+ server.runCommand("item replace entity @p inventory.2 with minecraft:crossbow");
  world.getConnection().waitForClientboundPackets();c.waitTicks(3);
  var key=c.computeOnClient(mc->Arrays.stream(mc.options.keyMappings).filter(k->k.getName().equals("key.remembertories.sort_now")).findFirst().orElseThrow());
  c.getInput().pressKey(key);c.waitForScreen(InventoryScreen.class);
  c.waitFor(mc->InventoryView.stack(mc.player,0).isEmpty(),100);
  check(c.computeOnClient(mc->InventoryView.stack(mc.player,2).is(Items.COBBLESTONE)&&mc.player.inventoryMenu.getCarried().isEmpty()),"first drop removes directly from assigned slot");
  boolean observedSort=false,observedSecondDrop=false;
- for(int tick=0;tick<150;tick++){
+ for(int tick=0;tick<300;tick++){
    c.waitTick();
    var state=c.computeOnClient(mc->new boolean[]{
-      mc.player.inventoryMenu.getCarried().is(Items.DIRT)||mc.player.inventoryMenu.getCarried().is(Items.COBBLESTONE),
+      mc.player.inventoryMenu.getCarried().is(Items.DIRT)||mc.player.inventoryMenu.getCarried().is(Items.COBBLESTONE)||mc.player.inventoryMenu.getCarried().is(Items.WOODEN_SWORD)||mc.player.inventoryMenu.getCarried().is(Items.CROSSBOW),
       InventoryView.stack(mc.player,0).is(Items.GOLDEN_APPLE)||InventoryView.stack(mc.player,3).is(Items.DIAMOND_PICKAXE),
       InventoryView.stack(mc.player,2).isEmpty(),
       mc.gui.screen()==null});
@@ -52,7 +56,7 @@ public final class DropRegression implements FabricClientGameTest {
    if(state[3])break;
  }
  check(observedSort&&observedSecondDrop,"completed a sort between two drops; unwanted items never touched cursor");
- check(c.computeOnClient(mc->mc.gui.screen()==null&&InventoryView.stack(mc.player,0).getCount()==64&&InventoryView.stack(mc.player,1).getCount()==64&&InventoryView.stack(mc.player,2).is(Items.IRON_SWORD)&&InventoryView.stack(mc.player,3).is(Items.DIAMOND_PICKAXE)&&InventoryView.stack(mc.player,6).isEmpty()&&InventoryView.stack(mc.player,7).isEmpty()),"keeps exactly two full stacks, sword and pickaxe");
+ check(c.computeOnClient(mc->mc.gui.screen()==null&&InventoryView.stack(mc.player,0).getCount()==64&&InventoryView.stack(mc.player,1).getCount()==64&&InventoryView.stack(mc.player,2).is(Items.IRON_SWORD)&&InventoryView.stack(mc.player,3).is(Items.DIAMOND_PICKAXE)&&InventoryView.stack(mc.player,6).isEmpty()&&InventoryView.stack(mc.player,7).isEmpty()&&InventoryView.stack(mc.player,8).is(Items.BOW)&&InventoryView.stack(mc.player,10).isEmpty()&&InventoryView.stack(mc.player,11).isEmpty()),"keeps two full stacks, sword, pickaxe and exact original bow; drops surplus sword and ranged alternative");
  server.runCommand("kill @e[type=minecraft:item]");
  // Full stack mode consolidates a loose stack into its intended destination.
  c.runOnClient(mc->{var store=ModMenuAccess.store();var p=store.get();p.mode=InventoryPreferences.Mode.INSTANT;while(p.visibleSort)VisibleModeSettings.cycle(p);store.save();ModMenuAccess.sorter().reset();});

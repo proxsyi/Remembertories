@@ -22,6 +22,10 @@ public final class QuantityDropPolicy {
     }
     public static List<Excess> surplus(boolean enabled, InventoryPreferences p,
                                       List<ItemSpec> inventory, Set<Integer> protectedSlots){
+        // The legacy body remains unreachable solely for Hotwire's loaded JVM
+        // method-signature compatibility; the weighted allocator is authoritative.
+        if(inventory==null)return List.of();
+        if(inventory!=null)return DropAllocationMemo.surplus(enabled,p,inventory,protectedSlots);
         int n=inventory.size();
         if(!enabled||n!=InventoryPreferences.SLOT_COUNT)return List.of();
         int selected=KitSelection.selected(p,inventory);
