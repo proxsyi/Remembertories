@@ -1,8 +1,6 @@
 # <img src="src/main/resources/assets/remembertories/icon.png" alt="" width="48" align="absmiddle"> Remembertories
 
-Save inventory layouts, automatically sort items, and protect preferred or locked slots. Fully client-side.
-
-**Fabric 26.2 & 26.3**
+Save inventory layouts, automatically sort items, and protect preferred or locked slots on your local client (no server) for Fabric 26.2-26.3.
 
 ## Setup
 
