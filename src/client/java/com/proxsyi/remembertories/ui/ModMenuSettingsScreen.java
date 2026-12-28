@@ -66,7 +66,7 @@ public final class ModMenuSettingsScreen extends Screen {
                 add("Type Sorting: "+(TypeSort.enabled()?"ON":"OFF"),"ON: Find compatible armor, weapons, tools, and food.\nOFF: Match the specific saved item.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
                 var visible=add(VisibleModeSettings.label(p),"",1,1,()->{if(VisibleModeSettings.cycle(p))refreshConfig();else{message="Could not save";rebuildWidgets();}});
                 SafetyTooltip.set(visible,"Locked Cursor: Opens Inventory and controls your mouse.\nMouse Cancel: Opens Inventory but stops if you move your mouse.\nBackground Sort: Sorts without opening Inventory.\n? Press your manual sorting key again or close Inventory to cancel.");
-                add(StackQuantityAction.label(),"ON: Match the exact saved item counts.\nOFF: Fill each saved slot up to a full stack.\n? Counts are always saved.",2,0,new StackQuantityAction(this::refreshConfig));
+                add(StackQuantityAction.label(),"ON: Match the exact saved item counts for your Remembertories.\nOFF: Fill each saved slot up to a full stack.",2,0,new StackQuantityAction(this::refreshConfig));
                 add(StackCombineAction.label(),"ON: Combine compatible stacks before other moves of those items.\nOFF: Move stacks without combining them.",2,1,new StackCombineAction(this::refreshConfig));
                 var fields=new DelayRangeFields[1];
                 var delay=new DelayRangeFields(font,p,()->{
