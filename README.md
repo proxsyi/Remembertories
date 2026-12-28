@@ -23,6 +23,8 @@ The inventory gear opens Settings even without Mod Menu. InvMove allows movement
 
 ## How to use
 
+New installs start with no saved profiles. Create your first profile from your own inventory.
+
 1. **Arrange:** Open your inventory (**E**) and put items where you want them.
 2. **Remember:** Click **+**, choose **New Profile**, enter a name, and confirm **Save**. Update an existing kit with **Save Profile**.
 3. **Sort:** Press **B** in or out of your inventory. Background sorting is off by default. Enable it under **Gear → Sorting** to sort as items are picked up or used.

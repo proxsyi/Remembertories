@@ -18,6 +18,7 @@ public final class DropRegression implements FabricClientGameTest {
  public void runTest(ClientGameTestContext c){
  try(var world=c.worldBuilder().create()){
  var server=world.getServer();world.getConnection().waitForChunksRender();
+ check(c.computeOnClient(mc->{var store=ModMenuAccess.store();return !store.usingScope()&&store.get().layouts.isEmpty()&&store.setScope(true)&&store.get().layouts.isEmpty()&&store.setScope(false)&&store.get().layouts.isEmpty();}),"fresh global and local saves start with zero profiles");
  server.runCommand("gamemode survival @p");
  server.runCommand("item replace entity @p hotbar.0 with minecraft:golden_apple 64");
  server.runCommand("item replace entity @p hotbar.1 with minecraft:golden_apple 64");
