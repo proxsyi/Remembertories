@@ -61,7 +61,7 @@ public final class BackgroundSorter {
             return;
         }
         if(SortNowKey.start(this)){
-            cancel();DelaySequence.reset(this);manualMoved=false;
+            cancel();DelaySequence.reset(this);DropTurn.begin(this);manualMoved=false;
             if(player!=null&&preferences.layouts.stream().noneMatch(InventoryPreferences.Layout::enabled)&&preferences.rules.isEmpty()){
                 player.sendSystemMessage(Component.literal("Remembertories: no enabled saves in "+store.scopeLabel()+". Save a profile or switch scope."));
                 SortNowKey.finish(this);return;
@@ -97,11 +97,29 @@ public final class BackgroundSorter {
         expected = Map.of();
         sourceSlot = -1; expectedCarried = ItemStack.EMPTY;
         var current = cache.read(player);
+        if(DropTurn.pending(this,player,current,ticks))return;
         if (current.equals(idle)) {SortNowKey.complete(this,client);return;}
         var move = BackgroundTotemProtection.next(ManualOverrides.effective(this,preferences),current,player,manual);
-        if (move.isEmpty()) { if(manual){if(!manualMoved)player.sendSystemMessage(Component.literal("Remembertories: nothing to move for this profile."));SortNowKey.complete(this,client);idle=current;} else if(!DropController.tick(this,client,store,current,ticks))idle = current; return; }
-        if (!prepare(player, move.get())) { idle = current; SortNowKey.finish(this); return; }
-        sendMove(client, player, delayed);
+        boolean dropping=DropTurn.preferDrop(this)&&DropController.tick(this,client,store,current,ticks);
+        if(!dropping&&move.isPresent()&&prepare(player,move.get())){
+            sendMove(client,player,delayed);
+            return;
+        }
+        // With no sort remaining, continue dropping until the saved quantity is met.
+        if(dropping||DropController.tick(this,client,store,current,ticks)){
+            if(DropTurn.consumeDrop(this)){
+                if(manual)manualMoved=true;
+                notBefore=ticks+1;
+                delayUntilNanos=delayed?System.nanoTime()+DelaySequence.next(this,preferences)*1_000_000L:0;
+                idle=null;
+            }
+            return;
+        }
+        if(manual){
+            if(!manualMoved)player.sendSystemMessage(Component.literal("Remembertories: nothing to move for this profile."));
+            SortNowKey.complete(this,client);
+        }
+        idle=current;
     }
 
     private boolean prepare(LocalPlayer player, SlotPlanner.Swap swap) {
@@ -152,6 +170,7 @@ public final class BackgroundSorter {
         if(visible)VisibleSort.clicked(this,slot);
         ManualOverrides.ownAction(this,player);
         if(!matches(player)){correction(player);return;}
+        if(actions.isEmpty())DropTurn.sorted(this);
         notBefore=ticks+1;
         delayUntilNanos=delayed?System.nanoTime()+DelaySequence.next(this,store.get())*1_000_000L:0;
         idle=null;

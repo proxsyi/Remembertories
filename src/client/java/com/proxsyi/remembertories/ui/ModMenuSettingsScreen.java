@@ -90,7 +90,7 @@ public final class ModMenuSettingsScreen extends Screen {
                 Runnable formerKitAction=()->{KitCycle.next(store);sorter.reset();rebuildWidgets();};
                 // These legacy actions stay private for the live JVM shape; the options are not exposed.
                 Runnable formerScopeAction=()->{if(!store.setScope(!store.usingScope())){message="Could not switch scope";return;}KitSelection.scope(store.scopeKey());sorter.reset();rebuildWidgets();};
-                button("Global Auto-Drop: "+(DropPreferences.global()?"ON":"OFF"),"ON: Automatically drop items outside the selected saved inventory in every world and server.\nOFF: Only drop for saved inventories that opt in.",left(),top()+27,panelWidth(),()->{
+                button("Global Auto-Drop: "+(DropPreferences.global()?"ON":"OFF"),"ON: Drop items and quantities beyond the selected inventory in every world and server.\nOFF: Only drop for saved inventories that opt in.",left(),top()+27,panelWidth(),()->{
                     message=DropPreferences.setGlobal(!DropPreferences.global())?"":"Could not save";sorter.reset();rebuildWidgets();
                 });
                 Boolean local=DropPreferences.local(Minecraft.getInstance());

@@ -43,6 +43,8 @@ public final class InventoryView {
         } catch (RuntimeException ignored) { /* Retain the registry identity when a component is unavailable. */ }
         var tags=new TreeSet<>(stack.typeHolder().tags().map(t->t.location().toString()).sorted().toList());
         tags.addAll(ItemCategories.tags(stack));
+        tags.add("remembertories:count/"+stack.getCount());
+        tags.add("remembertories:capacity/"+stack.getMaxStackSize());
         if(encoded.isBlank())tags.add("remembertories:incomplete-data");
         return new ItemSpec(id,encoded,components,List.copyOf(tags));
     }

@@ -14,43 +14,41 @@ final class DropController {
         ItemSpec attempted; boolean paused;
         final Map<ItemSpec,Integer> lastDrop=new HashMap<>();
     }
-    static void reset(BackgroundSorter sorter){STATES.remove(sorter);}
+    static void reset(BackgroundSorter sorter){STATES.remove(sorter);DropTurn.reset(sorter);}
     static boolean tick(BackgroundSorter sorter, Minecraft client, PreferenceStore store,
                         List<ItemSpec> inventory, int ticks){
-        if(!DropPreferences.enabled(client,store))return false;
         var player=client.player;
-        if(player==null||client.gameMode==null||store.unavailable()||player.isUsingItem())return false;
+        if(player==null||client.gameMode==null||store.unavailable()||player.isUsingItem()||
+                !player.inventoryMenu.getCarried().isEmpty())return false;
+        var p=store.get();
+        KitSelection.selected(store,inventory);
+        if(!DropPreferences.enabled(client,store))return false;
         var s=STATES.computeIfAbsent(sorter,k->new State());
         if(s.owner!=player){
             s.owner=player;s.attemptedSlot=-1;s.paused=false;s.lastDrop.clear();
         }
-        if(s.paused)return false;
-        if(s.attemptedSlot>=0){
-            if(ticks<s.checkAt)return true;
-            if(s.attempted.equals(inventory.get(s.attemptedSlot))){
-                s.paused=true;
-                player.sendSystemMessage(Component.literal("Remembertories: auto-drop paused because the last drop was not confirmed."));
-                return false;
-            }
-            s.attemptedSlot=-1;
-        }
-        var p=store.get();
+        if(s.paused||DropTurn.failed(sorter)||DropTurn.pending(sorter,player,inventory,ticks))return false;
         var protectedSlots=ManualOverrides.protectedSlots(sorter,p);
-        var candidates=DropPolicy.extras(true,p,inventory,protectedSlots);
+        var candidates=QuantityDropPolicy.surplus(true,p,inventory,protectedSlots);
         s.lastDrop.entrySet().removeIf(e->ticks-e.getValue()>80);
-        boolean waiting=false;
-        for(int i:candidates){
+        for(var candidate:candidates){
+            int i=candidate.slot();
             var item=inventory.get(i);
-            if(s.lastDrop.containsKey(item)){waiting=true;continue;}
             var slot=InventoryView.slot(player,i);
-            if(slot==null||!slot.mayPickup(player))continue;
+            if(slot==null||!slot.mayPickup(player)||!InventoryView.spec(player,slot.getItem()).equals(item))continue;
+            boolean whole=candidate.count()>=slot.getItem().getCount();
+            // The same pointer animation and scheduling as the sorting clicks.
+            if(VisibleSort.active(sorter)&&!VisibleSort.pointed(sorter,slot)){
+                if(!VisibleSort.point(sorter,client,slot)){sorter.cancelForInput();return true;}
+                return true;
+            }
             s.attemptedSlot=i;s.attempted=item;s.checkAt=ticks+5;
-            s.lastDrop.put(item,ticks);
-            // Vanilla throw-stack, only after explicit local opt-in. No custom packets.
-            client.gameMode.handleContainerInput(player.inventoryMenu.containerId,slot.index,1,ContainerInput.THROW,player);
+            client.gameMode.handleContainerInput(player.inventoryMenu.containerId,slot.index,whole?1:0,ContainerInput.THROW,player);
+            if(VisibleSort.active(sorter))VisibleSort.clicked(sorter,slot);
             ManualOverrides.ownAction(sorter,player);
+            DropTurn.dropped(sorter,player,i,item,ticks);
             return true;
         }
-        return waiting;
+        return false;
     }
 }

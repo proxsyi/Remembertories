@@ -17,8 +17,8 @@ final class ExpandedSnapshot {
         boolean changed=s.result==null;
         for(int i=0;i<s.specs.length;i++){
             var stack=InventoryView.stack(player,i);
-            if(s.snapshots[i]==null||!ItemStack.isSameItemSameComponents(s.snapshots[i],stack)){
-                s.snapshots[i]=stack.copyWithCount(stack.isEmpty()?0:1);
+            if(s.snapshots[i]==null||!ItemStack.matches(s.snapshots[i],stack)||!stack.isEmpty()&&!com.proxsyi.remembertories.model.QuantityDropPolicy.hasCount(s.specs[i])){
+                s.snapshots[i]=stack.copy();
                 s.specs[i]=InventoryView.spec(player,stack);changed=true;
             }
         }

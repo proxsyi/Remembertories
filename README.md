@@ -123,7 +123,7 @@ The inventory gear works without Mod Menu. Click **+ / −** to show or hide the
 
 - Open saved inventories with **+** while in a world or server. Click **Global saves / Local saves** to switch. Local saves stay with the current world folder or server address; global saves work everywhere. Global is the default. New local saves begin empty. Select a saved profile and click **Convert to Local profile / Convert to Global profile** to transfer it; existing names are never overwritten, and an auto-drop opt-in is not transferred.
 - In **Settings → Auto-Drop**, **Global Auto-Drop: ON / OFF** sets the global default.
-- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Profile Auto-Drop: OFF / ON** to opt in for that saved inventory when global Auto-Drop is off. Changes save immediately; no Save Profile click is needed. Auto-sort must be enabled for automatic drops.
+- For a single kit, open the saved inventories panels, select that kit with **‹ / ›**, and toggle **Profile Auto-Drop: OFF / ON** to opt in for that saved inventory when global Auto-Drop is off. Changes save immediately; no Save Profile click is needed. Auto-Drop runs during manual sorting, or automatically if Auto Sort is enabled. It keeps the selected profile’s saved item quantities and discards surplus items, using the same sorting method and delay. Older profiles without saved quantities keep one full stack per saved slot until you save the profile again.
 
 **Auto-drop is off by default.** Enable it only when you want unwanted items physically dropped on the ground.
 
