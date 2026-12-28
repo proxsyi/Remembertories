@@ -20,24 +20,24 @@ public final class BackgroundSorter {
     private int ticks;
     private int notBefore;
     private long delayUntilNanos;
-    private final Deque<Click> actions = new ArrayDeque<>();
+    private final Deque<Integer> actions = new ArrayDeque<>();
     private Map<Integer, ItemStack> expected = Map.of();
-    private int scratch = -1;
-    private record Click(int inventorySlot, int hotbar) {}
+    private int sourceSlot = -1;
+    private ItemStack expectedCarried = ItemStack.EMPTY;
 
     public BackgroundSorter(PreferenceStore store) { this.store = store; }
     public boolean paused() { return paused; }
     public boolean fallback() { return fallback; }
     public void invalidate() { idle = null; ManualOverrides.reset(this); DropController.reset(this); }
     public void reset() {
-        actions.clear(); expected = Map.of(); scratch = -1; idle = null;
+        cancel();
         paused = false; fallback = false; notBefore = ticks; delayUntilNanos=0; DelaySequence.reset(this); RetryGuard.reset(this); ManualOverrides.reset(this); DropController.reset(this); SortNowKey.finish(this);
     }
 
     public void tick(Minecraft client) {
         ticks++;
         LocalPlayer player = client.player;
-        if (owner != player) { owner = player; reset(); }
+        if (owner != player) { reset(); owner = player; }
         var preferences = store.get();
         if(TypeSortUpgrade.migrate(player,preferences))idle=null;
         TypeSortUpgrade.scope(client,store);
@@ -70,12 +70,11 @@ public final class BackgroundSorter {
                 player.isSpectator() || !player.isAlive()) { cancel(); SortNowKey.finish(this); return; }
         // Never operate while a container, inventory, chat, or another screen has focus.
         if ((client.gui.screen() != null && !(manual&&client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) || player.containerMenu != player.inventoryMenu ||
-                !player.inventoryMenu.getCarried().isEmpty() || player.isUsingItem() ||
-                (scratch >= 0 && player.getInventory().getSelectedSlot() == scratch)) {
+                (!player.inventoryMenu.getCarried().isEmpty() && expectedCarried.isEmpty()) || player.isUsingItem()) {
             cancel(); SortNowKey.finish(this);
             return;
         }
-        if (!expected.isEmpty() && !matches(player, expected)) {
+        if (!expected.isEmpty() && !matches(player)) {
             correction(player);
             return;
         }
@@ -83,81 +82,64 @@ public final class BackgroundSorter {
         boolean delayed = VisibleSort.active(this) || preferences.mode == InventoryPreferences.Mode.DELAYED ||
                 (preferences.mode == InventoryPreferences.Mode.AUTO && fallback);
         if (!actions.isEmpty()) {
-            sendOne(client, player, delayed);
+            sendMove(client, player, delayed);
             return;
         }
         expected = Map.of();
-        scratch = -1;
+        sourceSlot = -1; expectedCarried = ItemStack.EMPTY;
         var current = cache.read(player);
         if (current.equals(idle)) {SortNowKey.complete(this,client);return;}
         var move = SlotPlanner.next(ManualOverrides.effective(this,preferences), current);
         if (move.isEmpty()) { if(manual){if(!manualMoved)player.sendSystemMessage(Component.literal("Remembertories: nothing to move for this profile."));SortNowKey.complete(this,client);idle=current;} else if(!DropController.tick(this,client,store,current,ticks))idle = current; return; }
         if (!prepare(player, move.get())) { idle = current; SortNowKey.finish(this); return; }
-        // Instant completes one logical swap as a bounded batch; delay spaces vanilla clicks.
-        if (delayed) sendOne(client, player, true);
-        else {
-            while (!actions.isEmpty() && !paused) {
-                sendOne(client, player, false);
-                if (actions.isEmpty() || !matches(player, expected)) break;
-            }
-        }
+        sendMove(client, player, delayed);
     }
 
     private boolean prepare(LocalPlayer player, SlotPlanner.Swap swap) {
         int source = swap.source(), target = swap.target();
         var first = InventoryView.slot(player, source);
         var second = InventoryView.slot(player, target);
-        if (first == null || second == null || !first.mayPickup(player) || !second.mayPickup(player)
-                || !first.mayPlace(second.getItem()) && !second.getItem().isEmpty()
-                || !second.mayPlace(first.getItem())) return false;
-        if (source < 9 || target < 9 || source == InventoryPreferences.OFFHAND || target == InventoryPreferences.OFFHAND) {
-            int hotbar = source == InventoryPreferences.OFFHAND || source < 9 ? source : target;
-            actions.add(new Click(source == hotbar ? target : source, hotbar));
-        } else {
-            int selected = player.getInventory().getSelectedSlot();
-            var locked = ManualOverrides.protectedSlots(this,store.get());
-            // An ordinary hotbar swap can exchange any two main slots in three clicks.
-            // No cursor, drops, creative item injection or simultaneous container access.
-            for (int i = 0; i < 9; i++) {
-                if (i == selected || locked.contains(i)) continue;
-                Slot slot = InventoryView.slot(player, i);
-                if (slot != null && slot.mayPickup(player) && slot.mayPlace(first.getItem())
-                        && (second.getItem().isEmpty() || slot.mayPlace(second.getItem()))
-                        && (slot.getItem().isEmpty() || first.mayPlace(slot.getItem()))) {
-                    if (scratch < 0 || slot.getItem().isEmpty()) scratch = i;
-                    if (slot.getItem().isEmpty()) break;
-                }
-            }
-            if (scratch < 0) return false;
-            actions.add(new Click(source, scratch));
-            actions.add(new Click(target, scratch));
-            actions.add(new Click(source, scratch));
-        }
-        var map = new HashMap<Integer, ItemStack>();
-        map.put(source, InventoryView.stack(player,source).copy());
-        map.put(target, InventoryView.stack(player,target).copy());
-        if (scratch >= 0) map.put(scratch, InventoryView.stack(player,scratch).copy());
-        expected = map;
-        RetryGuard.begin(this, map);
+        if (first == null || second == null || !first.mayPickup(player) || !second.mayPickup(player)) return false;
+        ItemStack a=first.getItem(), b=second.getItem();
+        if (a.isEmpty() || !second.mayPlace(a) || a.getCount()>second.getMaxStackSize(a) ||
+                (!b.isEmpty() && (!first.mayPlace(b) || b.getCount()>first.getMaxStackSize(b) ||
+                        ItemStack.isSameItemSameComponents(a,b)))) return false;
+        // Pick up at the source, place directly at the target. An occupied
+        // target leaves its former stack on the cursor; return it to the source.
+        sourceSlot=source;
+        actions.add(source);
+        actions.add(target);
+        if(!b.isEmpty())actions.add(source);
+        expected=new HashMap<>();
+        expected.put(source,a.copy());expected.put(target,b.copy());
+        expectedCarried=ItemStack.EMPTY;
+        RetryGuard.begin(this,expected);
         return true;
     }
 
+    private void sendMove(Minecraft client, LocalPlayer player, boolean delayed) {
+        // Keep hidden moves atomic: never leave a stack on an invisible cursor
+        // between ticks. Configured delay separates complete logical moves.
+        if(VisibleSort.active(this)){sendOne(client,player,delayed);return;}
+        while(!actions.isEmpty()&&!paused){
+            sendOne(client,player,false);
+            if(!matches(player))break;
+        }
+        if(delayed)delayUntilNanos=System.nanoTime()+DelaySequence.next(this,store.get())*1_000_000L;
+    }
+
     private void sendOne(Minecraft client, LocalPlayer player, boolean delayed) {
-        if (!matches(player, expected)) { correction(player); return; }
-        Click action = actions.peek();
-        Slot slot = InventoryView.slot(player, action.inventorySlot());
-        Slot hotbar = InventoryView.slot(player, action.hotbar());
-        if (slot == null || hotbar == null || !slot.mayPickup(player) || !hotbar.mayPickup(player)) {
-            cancel(); paused = true; return;
+        if(!matches(player)){correction(player);return;}
+        int index=actions.peek();
+        Slot slot=InventoryView.slot(player,index);
+        if(slot==null||!slot.mayPickup(player)){
+            cancel();paused=true;SortNowKey.finish(this);return;
         }
-        ItemStack first = InventoryView.stack(player,action.inventorySlot()).copy();
-        ItemStack second = InventoryView.stack(player,action.hotbar()).copy();
-        if ((!second.isEmpty() && !slot.mayPlace(second)) || (!first.isEmpty() && !hotbar.mayPlace(first))
-                || first.getCount() > hotbar.getMaxStackSize(first) || second.getCount() > slot.getMaxStackSize(second)) {
-            cancel(); paused = true; return;
+        ItemStack previous=slot.getItem().copy(), carried=expectedCarried.copy();
+        if(!carried.isEmpty()&&(!slot.mayPlace(carried)||carried.getCount()>slot.getMaxStackSize(carried)||
+                (!previous.isEmpty()&&ItemStack.isSameItemSameComponents(carried,previous)))){
+            cancel();paused=true;SortNowKey.finish(this);return;
         }
-        // Visible mode moves the actual in-game cursor, then waits a tick before
-        // using a normal SWAP. A swap never picks up a stack or throws one.
         boolean visible=VisibleSort.active(this);
         if(visible&&!VisibleSort.pointed(this,slot)){
             if(!VisibleSort.point(this,client,slot)){cancel();SortNowKey.finish(this);}
@@ -165,34 +147,58 @@ public final class BackgroundSorter {
             return;
         }
         actions.remove();
-        RetryGuard.step(this, action.inventorySlot(), action.hotbar(), first, second);
-        expected.put(action.inventorySlot(), second);
-        expected.put(action.hotbar(), first);
-        // Supported client game-mode action: server remains authoritative over the real menu.
-        client.gameMode.handleContainerInput(player.inventoryMenu.containerId, slot.index,
-                InventoryView.actualIndex(action.hotbar()), ContainerInput.SWAP, player);
+        RetryGuard.step(this,expected,expectedCarried);
+        expected.put(index,carried);expectedCarried=previous;
+        client.gameMode.handleContainerInput(player.inventoryMenu.containerId,slot.index,0,ContainerInput.PICKUP,player);
         if(SortNowKey.active(this))manualMoved=true;
         if(visible)VisibleSort.clicked(this,slot);
         ManualOverrides.ownAction(this,player);
-        if (!matches(player, expected)) { correction(player); return; }
-        if(visible&&!VisibleSort.point(this,client,hotbar)){cancel();SortNowKey.finish(this);return;}
+        if(!matches(player)){correction(player);return;}
         notBefore=ticks+1;
         delayUntilNanos=delayed?System.nanoTime()+DelaySequence.next(this,store.get())*1_000_000L:0;
-        idle = null;
+        idle=null;
     }
 
-    private static boolean matches(LocalPlayer player, Map<Integer, ItemStack> predicted) {
-        for (var entry : predicted.entrySet())
-            if (!ItemStack.matches(InventoryView.stack(player,entry.getKey()), entry.getValue())) return false;
-        return player.inventoryMenu.getCarried().isEmpty();
+    private boolean matches(LocalPlayer player) {
+        for(var entry:expected.entrySet())
+            if(!ItemStack.matches(InventoryView.stack(player,entry.getKey()),entry.getValue()))return false;
+        return ItemStack.matches(player.inventoryMenu.getCarried(),expectedCarried);
+    }
+
+    /** Stop before ordinary player input; return only a stack we demonstrably picked up. */
+    void cancelForInput(){
+        cancel();SortNowKey.finish(this);
     }
 
     private void cancel() {
-        actions.clear(); expected = Map.of(); scratch = -1; idle = null; delayUntilNanos=0;
+        var client=Minecraft.getInstance();
+        var player=client.player;
+        boolean held=player!=null&&player==owner&&sourceSlot>=0&&!player.inventoryMenu.getCarried().isEmpty();
+        if(held&&client.gameMode!=null&&player.containerMenu==player.inventoryMenu&&
+                !expectedCarried.isEmpty()&&matches(player)){
+            var source=InventoryView.slot(player,sourceSlot);
+            if(source!=null&&source.getItem().isEmpty()&&source.mayPlace(expectedCarried)&&
+                    expectedCarried.getCount()<=source.getMaxStackSize(expectedCarried)){
+                client.gameMode.handleContainerInput(player.inventoryMenu.containerId,source.index,0,ContainerInput.PICKUP,player);
+                ManualOverrides.ownAction(this,player);
+            }
+        }
+        if(held&&!player.inventoryMenu.getCarried().isEmpty()&&player.isAlive()){
+            // A concurrent or server-side correction may invalidate our exact snapshot.
+            // Never guess where a carried stack belongs or throw it onto the ground.
+            if(client.gui.screen()==null&&player.containerMenu==player.inventoryMenu)
+                client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(player));
+            player.sendSystemMessage(Component.literal("Remembertories: sorting interrupted. Place the carried item in your inventory."));
+        }
+        actions.clear();expected=Map.of();sourceSlot=-1;expectedCarried=ItemStack.EMPTY;idle=null;delayUntilNanos=0;
     }
 
     private void correction(LocalPlayer player) {
         boolean rejected = RetryGuard.rollback(this, player);
+        if(rejected&&RetryGuard.stepRestored(this,player)){
+            expected=RetryGuard.previousSlots(this);
+            expectedCarried=RetryGuard.previousCarried(this);
+        }
         cancel(); SortNowKey.finish(this);
         // Pickups, consumption, death and independent changes are not rejected clicks.
         if (!rejected) { notBefore = ticks + 2; return; }

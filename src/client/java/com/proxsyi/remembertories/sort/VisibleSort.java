@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 
-/** User-triggered visual feedback for ordinary, non-dropping menu swaps. */
+/** User-triggered visual feedback for ordinary, non-dropping menu clicks. */
 final class VisibleSort {
     private static final long MOVE_NANOS=150_000_000L, CLICK_NANOS=180_000_000L;
     private static final class Run {
@@ -60,7 +60,15 @@ final class VisibleSort {
         double gx=g.remembertoriesLeft()+slot.x+8.0,gy=g.remembertoriesTop()+slot.y+8.0;
         if(gx<0||gy<0||gx>=window.getGuiScaledWidth()||gy>=window.getGuiScaledHeight())return false;
         var position=NativeCursor.position(window);
-        if(position[0]<0||position[1]<0||position[0]>=window.getScreenWidth()||position[1]>=window.getScreenHeight())return false;
+        if(!Double.isFinite(position[0])||!Double.isFinite(position[1]))return false;
+        // After opening an inventory the native pointer can still be outside
+        // the viewport. Start at the nearest edge on an explicit sort request.
+        // Once owned, a user's departure from our path always cancels.
+        if(!run.cursorOwned&&(position[0]<0||position[1]<0||position[0]>=window.getScreenWidth()||position[1]>=window.getScreenHeight())){
+            position[0]=Math.clamp(position[0],0.0,window.getScreenWidth()-1.0);
+            position[1]=Math.clamp(position[1],0.0,window.getScreenHeight()-1.0);
+            NativeCursor.point(window,position[0],position[1]);
+        }
         run.x=run.fromX=position[0];run.y=run.fromY=position[1];
         run.toX=gx*window.getScreenWidth()/window.getGuiScaledWidth();
         run.toY=gy*window.getScreenHeight()/window.getGuiScaledHeight();
