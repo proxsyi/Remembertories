@@ -118,7 +118,7 @@ final class VisibleSort {
             var mouse=(MousePositionAccessor)client.mouseHandler;
             mouse.remembertoriesX(run.x);mouse.remembertoriesY(run.y);
         }
-        if(run.clicked!=null&&now-run.clickTime<CLICK_NANOS){
+        if(!com.proxsyi.remembertories.ui.PresentationMode.active()&&run.clicked!=null&&now-run.clickTime<CLICK_NANOS){
             var g=(ContainerScreenAccessor)run.screen;
             int x=g.remembertoriesLeft()+run.clicked.x,y=g.remembertoriesTop()+run.clicked.y;
             int alpha=(int)(160*(1-(now-run.clickTime)/(double)CLICK_NANOS));

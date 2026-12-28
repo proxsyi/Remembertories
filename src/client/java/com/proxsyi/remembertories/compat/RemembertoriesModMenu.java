@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 
 public final class RemembertoriesModMenu implements ModMenuApi {
     @Override public ConfigScreenFactory<?> getModConfigScreenFactory(){
-        return parent->new ModMenuSettingsScreen(parent,ModMenuAccess.store(),ModMenuAccess.sorter());
+        return parent->com.proxsyi.remembertories.ui.PresentationMode.active()?parent:new ModMenuSettingsScreen(parent,ModMenuAccess.store(),ModMenuAccess.sorter());
     }
     private static final class InventoryNotice extends Screen {
         private final Screen parent;

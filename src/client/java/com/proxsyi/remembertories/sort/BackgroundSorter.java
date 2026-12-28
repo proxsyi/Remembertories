@@ -35,6 +35,7 @@ public final class BackgroundSorter {
     }
 
     public void tick(Minecraft client) {
+        com.proxsyi.remembertories.ui.PresentationMode.install();
         ticks++;
         LocalPlayer player = client.player;
         if (owner != player) { reset(); owner = player; }
@@ -119,7 +120,7 @@ public final class BackgroundSorter {
             return;
         }
         if(manual){
-            if(!manualMoved)player.sendSystemMessage(Component.literal("Remembertories: nothing to move for this profile."));
+            if(!manualMoved&&!com.proxsyi.remembertories.ui.PresentationMode.active())player.sendSystemMessage(Component.literal("Remembertories: nothing to move for this profile."));
             SortNowKey.complete(this,client);
         }
         idle=current;

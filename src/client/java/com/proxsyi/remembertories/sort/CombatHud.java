@@ -16,7 +16,7 @@ final class CombatHud {
     private static void render(GuiGraphicsExtractor g,DeltaTracker delta){
         var client=Minecraft.getInstance();
         long now=System.nanoTime();
-        if(client.gui.hud.isHidden()||!com.proxsyi.remembertories.model.CombatHudSettings.shown()||!CombatPause.active(client,now))return;
+        if(com.proxsyi.remembertories.ui.PresentationMode.active()||client.gui.hud.isHidden()||!com.proxsyi.remembertories.model.CombatHudSettings.shown()||!CombatPause.active(client,now))return;
         int seconds=(int)Math.clamp(CombatPause.secondsLeft(now),1,7);
         int x=(g.guiWidth()-182)/2,y=g.guiHeight()-29;
         for(int i=0;i<7;i++){

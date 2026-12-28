@@ -39,6 +39,7 @@ public final class RemembertoriesClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        PresentationMode.install();
         store.load();
         ModMenuAccess.bind(store,sorter);
         SortNowKey.register();
@@ -49,6 +50,7 @@ public final class RemembertoriesClient implements ClientModInitializer {
         });
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof InventoryScreen) || client.player == null) return;
+            if(PresentationMode.active()){SortNowKey.attach(screen,this,sorter);return;}
             var geometry = (ContainerScreenAccessor) screen;
             int left = geometry.remembertoriesLeft();
             int top = geometry.remembertoriesTop();
