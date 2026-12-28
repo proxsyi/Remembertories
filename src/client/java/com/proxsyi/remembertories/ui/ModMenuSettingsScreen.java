@@ -20,7 +20,7 @@ public final class ModMenuSettingsScreen extends Screen {
     }
     private int panelWidth(){return Math.max(90,Math.min(306,width-20));}
     private int left(){return (width-panelWidth())/2;}
-    private int top(){return Math.max(24,height/2-(tab==Tab.SORTING?82:58));}
+    private int top(){return Math.max(24,height/2-(tab==Tab.SORTING?94:58));}
     private Button button(String label,String tooltip,int x,int y,int w,Runnable action){
         var b=addRenderableWidget(Button.builder(Component.literal(label),v->action.run()).bounds(x,y,w,20).build());
         UiTips.set(b,tooltip);return b;
@@ -48,6 +48,10 @@ public final class ModMenuSettingsScreen extends Screen {
                 });
                 add("Type sorting: "+(TypeSort.enabled()?"ON":"OFF"),"Match compatible armor, weapons, tools and food when exact saved items are unavailable.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
                 add(p.visibleSort?"Visible sort: ON":"Visible sort: OFF","Open inventory, move the cursor between slots, swap without dropping, and close when done. Manual actions interrupt sorting.",1,1,()->{p.visibleSort=!p.visibleSort;refreshConfig();});
+                var combat=new CombatModeAction();
+                combat.bind(add(CombatModeAction.label(),
+                    "After attacking another player with a weapon, pause sorting for 10 seconds. No survival excludes Survival mode; incoming damage never triggers this.",
+                    2,0,combat));
                 var fields=new DelayRangeFields[1];
                 var delay=new DelayRangeFields(font,p,()->{
                     if(fields[0]==null)return;
@@ -59,8 +63,8 @@ public final class ModMenuSettingsScreen extends Screen {
                 });
                 fields[0]=delay;
                 int w=(panelWidth()-6)/2;
-                delay.min.setRectangle(w,20,left(),top()+84);
-                delay.max.setRectangle(w,20,left()+w+6,top()+84);
+                delay.min.setRectangle(w,20,left(),top()+108);
+                delay.max.setRectangle(w,20,left()+w+6,top()+108);
                 addRenderableWidget(delay.min);addRenderableWidget(delay.max);
             }
             case DISPLAY->{
@@ -80,16 +84,16 @@ public final class ModMenuSettingsScreen extends Screen {
                 }).active=store.hasContext();
             }
         }
-        button("Done","Return to the previous screen.",left(),top()+(tab==Tab.SORTING?108:86),panelWidth(),this::onClose);
+        button("Done","Return to the previous screen.",left(),top()+(tab==Tab.SORTING?132:86),panelWidth(),this::onClose);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         super.extractRenderState(g,mx,my,delta);g.centeredText(font,title,width/2,Math.max(6,top()-17),0xFFFFFFFF);
         if(tab==Tab.SORTING&&store!=null&&sorter!=null){
             int w=(panelWidth()-6)/2;
-            g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+73,0xFFDADADA);
-            g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+73,0xFFDADADA);
+            g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+97,0xFFDADADA);
+            g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+97,0xFFDADADA);
         }
-        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+(tab==Tab.SORTING?132:112)),0xFFE7D09B);
+        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+(tab==Tab.SORTING?156:112)),0xFFE7D09B);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }

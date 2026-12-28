@@ -97,6 +97,7 @@ Your manual inventory changes take priority over automatic sorting.
 - Click the sorting mode to cycle between **Instant**, **Delayed**, and **Auto** (instant with delayed fallback).
 - Enter the minimum and maximum delay in milliseconds (defaults: **20 ms–500 ms**). Valid edits apply automatically. Visible mode spaces pickup/place clicks; hidden mode spaces complete item moves so it never intentionally leaves items on a hidden cursor.
 - **Visible sort is on by default.** Press B to open your inventory, smoothly move the cursor between slots, pick up and place items directly in their destination slots, with click feedback and no temporary hotbar slots or drops, then close it. Press **B** again or interact to cancel safely. Turn off **Visible sort** in the Sorting tab to sort without opening the inventory.
+- **PvP pause:** attacking another player with a classified weapon pauses sorting for 10 seconds. Cycle **PvP pause** in Sorting to disable it globally or in Survival only. Being attacked, hitting mobs, or swinging at air does not trigger it.
 - Turn **Type sorting** on to match suitable armor, weapons, tools and food when an exact remembered item is unavailable.
 
 ![Sorting options in Mod Menu](docs/screenshots/mod-menu-sorting.png)

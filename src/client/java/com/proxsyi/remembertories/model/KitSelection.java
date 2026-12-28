@@ -46,7 +46,9 @@ public final class KitSelection {
     public static int selected(InventoryPreferences p,List<ItemSpec> inventory){
         int chosen=explicit(p);
         if(chosen<0){
-            if(reported!=null&&reported.equals(p.layouts)&&inventory.equals(observed)&&typeState==TypeSort.enabled())return current;
+            boolean sameLayouts=reported!=null&&reported.equals(p.layouts)&&typeState==TypeSort.enabled();
+            if(sameLayouts&&inventory.equals(observed))return current;
+            if(sameLayouts&&KitMatching.sameComposition(observed,inventory)){observed=List.copyOf(inventory);return current;}
             int best=-1;
             int[] scores=new int[p.layouts.size()];Arrays.fill(scores,-1);
             for(int i=0;i<p.layouts.size();i++){
@@ -59,25 +61,6 @@ public final class KitSelection {
     }
     private record Pair(int desired,int actual,int score){}
     private static int quality(InventoryPreferences.Layout layout,List<ItemSpec> inventory){
-        int desiredCount=0,actualCount=0;
-        var pairs=new ArrayList<Pair>();
-        for(var item:inventory)if(!item.empty())actualCount++;
-        for(int i=0;i<layout.slots().size();i++){
-            var desired=layout.slots().get(i);if(desired.empty())continue;
-            desiredCount++;
-            for(int j=0;j<inventory.size();j++){
-                int raw=TypeSort.score(desired,inventory.get(j),i);
-                int score=raw>=100000?1000:raw>=50000?950:raw>=20000?800:raw>=10000?750:raw>0?600:0;
-                if(score>0)pairs.add(new Pair(i,j,score));
-            }
-        }
-        if(desiredCount==0)return 0;
-        pairs.sort(Comparator.comparingInt(Pair::score).reversed());
-        var usedDesired=new HashSet<Integer>();var usedActual=new HashSet<Integer>();
-        int total=0;
-        for(var pair:pairs)if(!usedDesired.contains(pair.desired())&&!usedActual.contains(pair.actual())){
-            usedDesired.add(pair.desired());usedActual.add(pair.actual());total+=pair.score();
-        }
-        return 2*total/Math.max(1,desiredCount+actualCount);
+        return KitMatching.quality(layout,inventory);
     }
 }

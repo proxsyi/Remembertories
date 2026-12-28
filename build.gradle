@@ -61,3 +61,10 @@ tasks.named('runClient', JavaExec) {
     if (project.hasProperty('enhancedReload')) jvmArgs '-XX:+AllowEnhancedClassRedefinition'
     jvmArgs '--enable-native-access=ALL-UNNAMED'
 }
+
+tasks.register('verifyAuto', JavaExec) {
+    dependsOn plannerChecksClasses
+    classpath = sourceSets.plannerChecks.runtimeClasspath
+    mainClass = 'com.proxsyi.remembertories.model.AutoChecks'
+}
+check.dependsOn verifyAuto

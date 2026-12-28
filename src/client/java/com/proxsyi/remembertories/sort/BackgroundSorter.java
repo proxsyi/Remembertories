@@ -41,9 +41,19 @@ public final class BackgroundSorter {
         var preferences = store.get();
         if(TypeSortUpgrade.migrate(player,preferences))idle=null;
         TypeSortUpgrade.scope(client,store);
-        if(player!=null&&client.gui.screen()!=null)KitSelection.selected(store,cache.read(player));
+        CombatPause.install();
+        if(player!=null&&client.gui.screen()!=null&&actions.isEmpty()&&player.inventoryMenu.getCarried().isEmpty())KitSelection.selected(store,cache.read(player));
         SortNowKey.poll(this,client);
         boolean manual=SortNowKey.active(this);
+        if(CombatPause.active(client,System.nanoTime())){
+            boolean requested=SortNowKey.start(this);
+            if(manual||!actions.isEmpty()||!expected.isEmpty())cancelForInput();
+            // Continue observing manual player moves, but neither sort nor auto-drop.
+            ManualOverrides.observe(this,client);
+            idle=null;
+            if(requested&&player!=null)player.sendSystemMessage(Component.literal("Remembertories: PvP sorting pause ("+CombatPause.secondsLeft(System.nanoTime())+"s remaining)."));
+            return;
+        }
         if(SortNowKey.interrupted(this)){
             cancel();SortNowKey.finish(this);notBefore=ticks+1;
             // Still observe the user's ordinary action, so manual slot protections are retained.
