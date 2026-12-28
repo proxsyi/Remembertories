@@ -81,6 +81,7 @@ public final class SortNowKey {
     }
     private static void request(BackgroundSorter sorter){
         if(active(sorter)){interruptIfActive(sorter);return;}
+        SortScreenOwnership.request(sorter,Minecraft.getInstance().gui.screen());
         RUNS.put(sorter,true);
     }
     private static void interruptIfActive(BackgroundSorter sorter){

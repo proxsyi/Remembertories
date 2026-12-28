@@ -33,6 +33,7 @@ final class VisibleSort {
                 player.isUsingItem())return false;
         var current=client.gui.screen();
         if(current!=null&&!(current instanceof InventoryScreen))return false;
+        if(!SortScreenOwnership.begin(sorter,current))return false;
         var inventory=current instanceof InventoryScreen inv?inv:new InventoryScreen(player);
         RUNS.put(sorter,new Run(player,inventory));
         if(current!=inventory)client.gui.setScreen(inventory);
@@ -129,11 +130,12 @@ final class VisibleSort {
     }
     static void cancel(BackgroundSorter sorter){
         var run=RUNS.remove(sorter);var client=Minecraft.getInstance();
+        SortScreenOwnership.finish(sorter);
         if(run!=null&&run.owner==client.player)MovementBindings.restoreHeld(client);
     }
     static void complete(BackgroundSorter sorter,Minecraft client){
-        var run=RUNS.remove(sorter);
-        if(run!=null&&run.owner==client.player&&run.screen==client.gui.screen()&&run.owner.isAlive()&&run.owner.inventoryMenu.getCarried().isEmpty())
+        var run=RUNS.remove(sorter);boolean autoClose=SortScreenOwnership.finish(sorter);
+        if(autoClose&&run!=null&&run.owner==client.player&&run.screen==client.gui.screen()&&run.owner.isAlive()&&run.owner.inventoryMenu.getCarried().isEmpty())
             {run.screen.onClose();MovementBindings.restoreHeld(client);}
     }
 }
