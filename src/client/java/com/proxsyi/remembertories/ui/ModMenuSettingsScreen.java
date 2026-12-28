@@ -65,7 +65,7 @@ public final class ModMenuSettingsScreen extends Screen {
                 SafetyTooltip.set(speed,"Auto: Use delay in Multiplayer and sort instantly in Singleplayer.\nInstant: Sort without an added delay.\nDelayed: Use the configured delay range.");
                 add("Type Sorting: "+(TypeSort.enabled()?"ON":"OFF"),"ON: Find compatible armor, weapons, tools, and food.\nOFF: Match the specific saved item.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
                 var visible=add(VisibleModeSettings.label(p),"",1,1,()->{if(VisibleModeSettings.cycle(p))refreshConfig();else{message="Could not save";rebuildWidgets();}});
-                SafetyTooltip.set(visible,"Locked Cursor: Opens Inventory and moves items for you.\nMouse Cancel: Same as Locked Cursor, but moving your mouse cancels sorting.\nBackground Sort: Sorts without opening Inventory.\nPress Sort Now again or close Inventory to cancel.");
+                SafetyTooltip.set(visible,"Locked Cursor: Opens Inventory and controls your mouse.\nMouse Cancel: Opens Inventory but stops if you move your mouse.\nBackground Sort: Sorts without opening Inventory.\nPress Sort Now again or close Inventory to cancel.");
                 var fields=new DelayRangeFields[1];
                 var delay=new DelayRangeFields(font,p,()->{
                     if(fields[0]==null)return;
