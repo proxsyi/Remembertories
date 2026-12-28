@@ -52,7 +52,7 @@ public final class QuantityDropPolicy {
             int oldMax=1;
             for(int i=0;i<n;i++)if(capacity[i][n+j]>0)
                 oldMax=Math.max(oldMax,number(inventory.get(i),"remembertories:capacity/",64));
-            int wanted=number(desired,"remembertories:count/",oldMax);
+            int wanted=StackQuantitySettings.target(desired,oldMax);
             link(capacity,edges,n+j,sink,wanted);
         }
         // Preserve correctly situated items before consuming equivalent loose stacks.

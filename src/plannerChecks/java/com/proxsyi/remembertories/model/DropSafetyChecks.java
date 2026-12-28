@@ -25,7 +25,10 @@ public final class DropSafetyChecks {
         var layout=PlannerChecks.blank();layout.set(0,food);layout.set(1,food);
         counted.layouts.add(new InventoryPreferences.Layout("quantity",layout,true));
         var extras=PlannerChecks.blank();extras.set(0,full);
+        StackQuantitySettings.setExact(true);
         PlannerChecks.expect(QuantityDropPolicy.surplus(true,counted,extras,Set.of()).equals(List.of(new QuantityDropPolicy.Excess(0,16))),
                 "partial stack retains exactly two saved quantities and drops only excess");
+        StackQuantitySettings.setExact(false);
+        PlannerChecks.expect(QuantityDropPolicy.surplus(true,counted,extras,Set.of()).isEmpty(),"full-stack mode retains items up to saved slot capacity");
     }
 }

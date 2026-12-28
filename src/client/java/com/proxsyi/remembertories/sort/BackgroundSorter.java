@@ -99,7 +99,10 @@ public final class BackgroundSorter {
         var current = cache.read(player);
         if(DropTurn.pending(this,player,current,ticks))return;
         if (current.equals(idle)) {SortNowKey.complete(this,client);return;}
-        var move = BackgroundTotemProtection.next(ManualOverrides.effective(this,preferences),current,player,manual);
+        var eligible=DropAwarePlanning.effective(this,client,store,current);
+        var move = StackMergePriority.next(player,eligible,current);
+        if(move.isEmpty())move=BackgroundTotemProtection.next(eligible,current,player,manual);
+        if(move.isEmpty())move=StackFillPlan.next(player,eligible,current);
         boolean dropping=DropTurn.preferDrop(this)&&DropController.tick(this,client,store,current,ticks);
         if(!dropping&&move.isPresent()&&prepare(player,move.get())){
             sendMove(client,player,delayed);
@@ -123,11 +126,14 @@ public final class BackgroundSorter {
     }
 
     private boolean prepare(LocalPlayer player, SlotPlanner.Swap swap) {
-        var path=DirectMoveChain.plan(player,ManualOverrides.effective(this,store.get()),cache.read(player),swap,SortNowKey.active(this));
+        var current=cache.read(player);
+        var eligible=DropAwarePlanning.effective(this,Minecraft.getInstance(),store,current);
+        var path=StackFillPlan.path(player,eligible,current,swap);
+        if(path.isEmpty())path=DirectMoveChain.plan(player,eligible,current,swap,SortNowKey.active(this));
         if(path.size()<2)return false;
         sourceSlot=path.getFirst();actions.addAll(path);
         expected=new HashMap<>();
-        for(int slot:path)expected.putIfAbsent(slot,InventoryView.stack(player,slot).copy());
+        for(int action:path){int slot=StackClick.slot(action);expected.putIfAbsent(slot,InventoryView.stack(player,slot).copy());}
         expectedCarried=ItemStack.EMPTY;
         RetryGuard.begin(this,expected);
         return true;
@@ -146,14 +152,15 @@ public final class BackgroundSorter {
 
     private void sendOne(Minecraft client, LocalPlayer player, boolean delayed) {
         if(!matches(player)){correction(player);return;}
-        int index=actions.peek();
+        int action=actions.peek();
+        int index=StackClick.slot(action);
         Slot slot=InventoryView.slot(player,index);
         if(slot==null||!slot.mayPickup(player)){
             cancel();paused=true;SortNowKey.finish(this);return;
         }
         ItemStack previous=slot.getItem().copy(), carried=expectedCarried.copy();
-        if(!carried.isEmpty()&&(!slot.mayPlace(carried)||carried.getCount()>slot.getMaxStackSize(carried)||
-                (!previous.isEmpty()&&ItemStack.isSameItemSameComponents(carried,previous)))){
+        var outcome=StackClick.predict(slot,previous,carried,action<0);
+        if(outcome==null){
             cancel();paused=true;SortNowKey.finish(this);return;
         }
         boolean visible=VisibleSort.active(this);
@@ -164,8 +171,8 @@ public final class BackgroundSorter {
         }
         actions.remove();
         RetryGuard.step(this,expected,expectedCarried);
-        expected.put(index,carried);expectedCarried=previous;
-        client.gameMode.handleContainerInput(player.inventoryMenu.containerId,slot.index,0,ContainerInput.PICKUP,player);
+        expected.put(index,outcome.slot());expectedCarried=outcome.cursor();
+        client.gameMode.handleContainerInput(player.inventoryMenu.containerId,slot.index,action<0?1:0,ContainerInput.PICKUP,player);
         if(SortNowKey.active(this))manualMoved=true;
         if(visible)VisibleSort.clicked(this,slot);
         ManualOverrides.ownAction(this,player);

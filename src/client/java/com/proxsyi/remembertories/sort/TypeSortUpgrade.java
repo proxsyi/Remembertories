@@ -16,6 +16,8 @@ final class TypeSortUpgrade {
     }
     static void scope(Minecraft client,PreferenceStore store){KitSelection.scope(store.scopeKey());}
     static boolean migrate(LocalPlayer player, InventoryPreferences p){
+        StackCombineSettings.configure(FabricLoader.getInstance().getConfigDir().resolve("remembertories-combine-stacks.txt"));
+        StackQuantitySettings.configure(FabricLoader.getInstance().getConfigDir().resolve("remembertories-stack-counts.txt"));
         if(!configured){
             var path=FabricLoader.getInstance().getConfigDir();
             TypeSort.configure(path.resolve("remembertories-types.txt"));

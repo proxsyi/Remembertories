@@ -21,7 +21,7 @@ public final class ModMenuSettingsScreen extends Screen {
     }
     private int panelWidth(){return Math.max(90,Math.min(360,width-20));}
     private int left(){return (width-panelWidth())/2;}
-    private int top(){return Math.max(24,height/2-82);}
+    private int top(){return Math.max(24,height/2-94);}
     private Button button(String label,String tooltip,int x,int y,int w,Runnable action){
         var b=addRenderableWidget(Button.builder(Component.literal(label),v->action.run()).bounds(x,y,w,20).build());
         UiTips.set(b,tooltip);return b;
@@ -66,6 +66,8 @@ public final class ModMenuSettingsScreen extends Screen {
                 add("Type Sorting: "+(TypeSort.enabled()?"ON":"OFF"),"ON: Find compatible armor, weapons, tools, and food.\nOFF: Match the specific saved item.",1,0,()->{TypeSort.setEnabled(!TypeSort.enabled());sorter.reset();rebuildWidgets();});
                 var visible=add(VisibleModeSettings.label(p),"",1,1,()->{if(VisibleModeSettings.cycle(p))refreshConfig();else{message="Could not save";rebuildWidgets();}});
                 SafetyTooltip.set(visible,"Locked Cursor: Opens Inventory and controls your mouse.\nMouse Cancel: Opens Inventory but stops if you move your mouse.\nBackground Sort: Sorts without opening Inventory.\n? Press your manual sorting key again or close Inventory to cancel.");
+                add(StackQuantityAction.label(),"ON: Match the exact saved item counts.\nOFF: Fill each saved slot up to a full stack.\n? Counts are always saved.",2,0,new StackQuantityAction(this::refreshConfig));
+                add(StackCombineAction.label(),"ON: Combine compatible stacks before other moves of those items.\nOFF: Move stacks without combining them.",2,1,new StackCombineAction(this::refreshConfig));
                 var fields=new DelayRangeFields[1];
                 var delay=new DelayRangeFields(font,p,()->{
                     if(fields[0]==null)return;
@@ -77,8 +79,8 @@ public final class ModMenuSettingsScreen extends Screen {
                 });
                 fields[0]=delay;
                 int w=(panelWidth()-6)/2;
-                delay.min.setRectangle(w,20,left(),top()+84);
-                delay.max.setRectangle(w,20,left()+w+6,top()+84);
+                delay.min.setRectangle(w,20,left(),top()+108);
+                delay.max.setRectangle(w,20,left()+w+6,top()+108);
                 addRenderableWidget(delay.min);addRenderableWidget(delay.max);
             }
             case DISPLAY->{
@@ -100,16 +102,16 @@ public final class ModMenuSettingsScreen extends Screen {
                 };
             }
         }
-        button("Done","Return to the inventory.",left(),top()+108,panelWidth(),this::onClose);
+        button("Done","Return to the inventory.",left(),top()+132,panelWidth(),this::onClose);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         super.extractRenderState(g,mx,my,delta);g.centeredText(font,title,width/2,Math.max(6,top()-17),0xFFFFFFFF);
         if(!AntiCheatTab.active(this)&&tab==Tab.SORTING&&store!=null&&sorter!=null){
             int w=(panelWidth()-6)/2;
-            g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+73,0xFFDADADA);
-            g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+73,0xFFDADADA);
+            g.centeredText(font,"Minimum delay (ms)",left()+w/2,top()+97,0xFFDADADA);
+            g.centeredText(font,"Maximum delay (ms)",left()+w+6+w/2,top()+97,0xFFDADADA);
         }
-        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+132),0xFFE7D09B);
+        if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+156),0xFFE7D09B);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }
