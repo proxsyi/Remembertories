@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/proxsyi/Remembertories/main/src/main/resources/assets/remembertories/icon.png" alt="" width="48" align="absmiddle"> Remembertories
+# <img src="https://raw.githubusercontent.com/proxsyi/Remembertories/main/src/main/resources/assets/remembertories/icon.png" alt="Remembertories icon" width="48" align="absmiddle"> Remembertories
 
 Save inventory layouts, automatically sort items, and protect preferred or locked slots on your local client (no server) for Fabric 26.2-26.3.
 
