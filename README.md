@@ -121,8 +121,10 @@ Open **Settings → Display** to toggle saved item ghost icons and preferred ite
 <summary><strong>Save on death</strong></summary>
 
 - Keeps a temporary inventory snapshot every 10 seconds and records your coordinates when you die.
-- Return to the death location, pick up your items, and use your sorting key (or enable Auto Sort).
+- Return to the death location and pick up your items. Choose your Sort Priority in Recovery settings: Death Inventory uses the sorting key for recovery; Selected Inventory shows a separate **Sort Death** button beside your death coordinates.
 - Recovery is temporary, never drops items, and does not change your saved profiles.
+
+![Death coordinates and Sort Death button](docs/screenshots/death-inventory.png)
 
 ![Death recovery settings](docs/screenshots/mod-menu-recovery.png)
 

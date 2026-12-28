@@ -140,6 +140,31 @@ public final class DropRegression implements FabricClientGameTest {
  server.runCommand("tp @e[type=minecraft:item] @p");
  c.waitFor(mc->InventoryView.stack(mc.player,5).is(Items.IRON_SWORD)&&InventoryView.stack(mc.player,8).is(Items.BOW)&&InventoryView.stack(mc.player,21).is(Items.BREAD),250);
  check(c.computeOnClient(mc->{var p=ModMenuAccess.store().get();return p.layouts.isEmpty()&&InventoryView.stack(mc.player,21).getCount()==13&&InventoryView.remember(mc.player).stream().anyMatch(i->i.id().equals("minecraft:dirt"))&&mc.player.inventoryMenu.getCarried().isEmpty();}),"real ground loot restored its original slots and quantities without dropping extra items or adding a saved profile");
+
+ // Selected Inventory priority must use the normal profile when B is pressed;
+ // the actual Sort Death inventory button is an independent recovery request.
+ c.waitTicks(3);
+ c.runOnClient(mc->{var store=ModMenuAccess.store();var p=store.get();p.enabled=false;p.deathSortPriority=false;var slots=new java.util.ArrayList<>(InventoryView.remember(mc.player));slots.set(1,slots.get(5));slots.set(5,ItemSpec.EMPTY);slots.set(2,slots.get(8));slots.set(8,ItemSpec.EMPTY);p.layouts.add(new InventoryPreferences.Layout("Regular",slots,true));KitSelection.select("Regular");store.save();ModMenuAccess.sorter().reset();});
+ long secondDeadline=System.nanoTime()+11_000_000_000L;c.waitFor(mc->System.nanoTime()>=secondDeadline,500);
+ var secondPoint=c.computeOnClient(mc->mc.player.blockPosition());
+ server.runCommand("kill @p");c.waitFor(mc->mc.player!=null&&!mc.player.isAlive(),100);c.runOnClient(mc->mc.player.respawn());
+ c.waitFor(mc->mc.player!=null&&mc.player.isAlive()&&mc.gui.screen()==null,150);
+ world.getConnection().waitForClientboundPackets();
+ server.runCommand("tp @p "+(secondPoint.getX()+0.5)+" "+secondPoint.getY()+" "+(secondPoint.getZ()+0.5));
+ server.runCommand("tp @e[type=minecraft:item] @p");
+ c.waitFor(mc->{var items=InventoryView.remember(mc.player);return items.stream().anyMatch(i->i.id().equals("minecraft:iron_sword"))&&items.stream().anyMatch(i->i.id().equals("minecraft:bow"))&&items.stream().anyMatch(i->i.id().equals("minecraft:bread"));},250);
+ c.setScreen(()->new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));c.waitTicks(3);
+ var sortKey=c.computeOnClient(mc->Arrays.stream(mc.options.keyMappings).filter(k->k.getName().equals("key.remembertories.sort_now")).findFirst().orElseThrow());
+ c.getInput().pressKey(sortKey);
+ c.waitFor(mc->InventoryView.stack(mc.player,1).is(Items.IRON_SWORD)&&InventoryView.stack(mc.player,2).is(Items.BOW)&&mc.player.inventoryMenu.getCarried().isEmpty(),150);
+ check(c.computeOnClient(mc->com.proxsyi.remembertories.sort.DeathRecovery.pending(mc,ModMenuAccess.store())&&KitSelection.selectedName().equals("Regular")&&mc.gui.screen() instanceof InventoryScreen),"B honors Selected Inventory priority and keeps death recovery available");
+ c.waitTicks(3);
+ var buttonPoint=c.computeOnClient(mc->{var screen=mc.gui.screen();var b=screen.children().stream().filter(w->w instanceof net.minecraft.client.gui.components.Button x&&x.visible&&x.active&&x.getMessage().getString().equals("Sort Death")).map(w->(net.minecraft.client.gui.components.Button)w).findFirst().orElseThrow();var win=mc.getWindow();return new double[]{(b.getX()+b.getWidth()/2.0)*win.getScreenWidth()/screen.width,(b.getY()+b.getHeight()/2.0)*win.getScreenHeight()/screen.height};});
+ c.getInput().setCursorPos(buttonPoint[0],buttonPoint[1]);c.waitTick();
+ c.runOnClient(mc->{var mouse=(com.proxsyi.remembertories.mixin.MousePositionAccessor)mc.mouseHandler;mouse.remembertoriesX(buttonPoint[0]);mouse.remembertoriesY(buttonPoint[1]);});
+ c.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+ c.waitFor(mc->InventoryView.stack(mc.player,5).is(Items.IRON_SWORD)&&InventoryView.stack(mc.player,8).is(Items.BOW)&&InventoryView.stack(mc.player,21).is(Items.BREAD)&&mc.player.inventoryMenu.getCarried().isEmpty(),150);
+ check(c.computeOnClient(mc->KitSelection.selectedName().equals("Regular")&&ModMenuAccess.store().get().layouts.size()==1&&mc.gui.screen() instanceof InventoryScreen),"Sort Death button restores death layout without changing selected profile");
  }
  System.out.println("DROP REGRESSION VERIFIED");
  }

@@ -89,8 +89,9 @@ public final class ModMenuSettingsScreen extends Screen {
             }
             case RECOVERY->{
                 button("Save on Death: "+(p.saveOnDeath?"ON":"OFF"),"ON: Temporarily save your Inventory and death coordinates.\nOFF: Do not save a recovery inventory.\n? Recover using your manual sorting key or Auto Sort.",left(),top()+27,panelWidth(),()->{p.saveOnDeath=!p.saveOnDeath;if(!p.saveOnDeath)com.proxsyi.remembertories.sort.DeathRecovery.clear();refreshConfig();});
+                button("Sort Priority: "+(p.deathSortPriority?"Death Inventory":"Selected Inventory"),"Death Inventory: Use your death layout when available.\nSelected Inventory: Keep your selected profile; use Sort Death to recover.",left(),top()+51,panelWidth(),()->{p.deathSortPriority=!p.deathSortPriority;refreshConfig();}).active=p.saveOnDeath;
                 if(com.proxsyi.remembertories.sort.DeathRecovery.pending(Minecraft.getInstance(),store)){
-                    button("Clear Death Recovery","Discard the temporary recovery layout. No items are dropped.",left(),top()+51,panelWidth(),()->{com.proxsyi.remembertories.sort.DeathRecovery.clear();sorter.reset();rebuildWidgets();});
+                    button("Clear Death Recovery","Discard the temporary recovery layout. No items are dropped.",left(),top()+75,panelWidth(),()->{com.proxsyi.remembertories.sort.DeathRecovery.clear();sorter.reset();rebuildWidgets();});
                 }
             }
             case PROFILES->{
@@ -119,10 +120,9 @@ public final class ModMenuSettingsScreen extends Screen {
         }
         if(!AntiCheatTab.active(this)&&tab==Tab.RECOVERY&&store!=null&&com.proxsyi.remembertories.sort.DeathRecovery.pending(minecraft,store)){
             var coords=com.proxsyi.remembertories.sort.DeathRecovery.coordinates();
-            g.centeredText(font,"Death location",width/2,top()+85,0xFFDADADA);
             int split=coords.indexOf(" (");
-            g.centeredText(font,split<0?coords:coords.substring(0,split),width/2,top()+97,0xFFFFFFFF);
-            if(split>=0)g.centeredText(font,coords.substring(split+2,coords.length()-1),width/2,top()+109,0xFFDADADA);
+            g.centeredText(font,"Death: "+(split<0?coords:coords.substring(0,split)),width/2,top()+100,0xFFFFFFFF);
+            if(split>=0)g.centeredText(font,coords.substring(split+2,coords.length()-1),width/2,top()+112,0xFFDADADA);
         }
         if(!message.isEmpty())g.centeredText(font,message,width/2,Math.min(height-12,top()+156),0xFFE7D09B);
     }

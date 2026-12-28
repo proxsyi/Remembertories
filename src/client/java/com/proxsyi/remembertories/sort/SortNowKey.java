@@ -22,6 +22,7 @@ public final class SortNowKey {
     private static final Map<BackgroundSorter,Boolean> RUNS=new WeakHashMap<>();
     private static final Map<Screen,Button> CAPTURE=new WeakHashMap<>();
     private static final Set<BackgroundSorter> INTERRUPTED=Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<BackgroundSorter> RECOVERY_BUTTON_RELEASE=Collections.newSetFromMap(new WeakHashMap<>());
     private static KeyMapping mapping;
     private static boolean late,previousDown;
     private SortNowKey(){}
@@ -39,8 +40,8 @@ public final class SortNowKey {
     public static void attach(Screen screen,RemembertoriesClient controller,BackgroundSorter sorter){
         register();
         VisibleInputGate.install(screen,sorter);
-        ScreenMouseEvents.beforeMouseClick(screen).register((s,event)->{if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
-        ScreenMouseEvents.beforeMouseRelease(screen).register((s,event)->{if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
+        ScreenMouseEvents.beforeMouseClick(screen).register((s,event)->{RECOVERY_BUTTON_RELEASE.remove(sorter);if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
+        ScreenMouseEvents.beforeMouseRelease(screen).register((s,event)->{if(RECOVERY_BUTTON_RELEASE.remove(sorter))return;if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
         ScreenMouseEvents.beforeMouseDrag(screen).register((s,event,dx,dy)->{if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
         ScreenMouseEvents.beforeMouseScroll(screen).register((s,mouseX,mouseY,horizontal,vertical)->{if(!VisibleInputGate.locked(sorter))interruptIfActive(sorter);});
         ScreenKeyboardEvents.allowKeyPress(screen).register((s,event)->{
@@ -79,8 +80,13 @@ public final class SortNowKey {
         widgets.add(b);positions.add(new int[]{0,202,100,20});
         Screens.getWidgets(screen).add(b);
     }
+    public static void requestDeathRecovery(BackgroundSorter sorter){
+        if(active(sorter)){interruptIfActive(sorter);return;}
+        request(sorter);DeathRecovery.explicitSort(true);RECOVERY_BUTTON_RELEASE.add(sorter);
+    }
     private static void request(BackgroundSorter sorter){
         if(active(sorter)){interruptIfActive(sorter);return;}
+        DeathRecovery.explicitSort(false);
         SortScreenOwnership.request(sorter,Minecraft.getInstance().gui.screen());
         RUNS.put(sorter,true);
     }
@@ -100,9 +106,9 @@ public final class SortNowKey {
         if(Boolean.TRUE.equals(RUNS.get(sorter))){RUNS.put(sorter,false);return true;}return false;
     }
     public static void finish(BackgroundSorter sorter){
-        RUNS.remove(sorter);INTERRUPTED.remove(sorter);VisibleSort.cancel(sorter);
+        RUNS.remove(sorter);INTERRUPTED.remove(sorter);DeathRecovery.explicitSort(false);VisibleSort.cancel(sorter);
     }
     static void complete(BackgroundSorter sorter,Minecraft client){
-        RUNS.remove(sorter);INTERRUPTED.remove(sorter);VisibleSort.complete(sorter,client);
+        RUNS.remove(sorter);INTERRUPTED.remove(sorter);DeathRecovery.explicitSort(false);VisibleSort.complete(sorter,client);
     }
 }

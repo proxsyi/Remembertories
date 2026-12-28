@@ -43,6 +43,7 @@ public final class InventoryPreferences {
 
     public boolean enabled = false;
     public boolean saveOnDeath = true;
+    public boolean deathSortPriority = true;
     // Recovery is never serialized as a normal saved profile.
     public transient boolean deathRecovery;
     public int score(ItemSpec desired,ItemSpec actual,int slot){

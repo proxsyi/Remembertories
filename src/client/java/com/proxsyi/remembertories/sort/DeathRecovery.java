@@ -19,7 +19,7 @@ public final class DeathRecovery {
     private static List<ItemSpec> living;
     private static String world="";
     private static Recovery recovery;
-    private static boolean arrived,announced;
+    private static boolean arrived,announced,explicitSort;
     private record Recovery(String world,GlobalPos point,List<ItemSpec> slots,long deadline){}
     private DeathRecovery(){}
 
@@ -72,14 +72,19 @@ public final class DeathRecovery {
         return recovery!=null&&client.player!=null&&preferences.get().saveOnDeath
                 &&recovery.world().equals(preferences.worldKey())&&System.nanoTime()<recovery.deadline();
     }
-    static InventoryPreferences preferences(Minecraft client,PreferenceStore preferences){
-        if(!pending(client,preferences)||!arrived||!client.player.isAlive()||!client.player.level().dimension().equals(recovery.point().dimension()))return null;
+    static boolean wanted(Minecraft client,PreferenceStore preferences){
+        return pending(client,preferences)&&(preferences.get().deathSortPriority||explicitSort);
+    }
+    static void explicitSort(boolean value){explicitSort=value;}
+    static InventoryPreferences preferences(Minecraft client,PreferenceStore preferences,boolean manual){
+        if(!wanted(client,preferences)||!client.player.isAlive()||
+                (!manual&&(!arrived||!client.player.level().dimension().equals(recovery.point().dimension()))))return null;
         var p=new InventoryPreferences();p.deathRecovery=true;p.lockedSlots=new HashSet<>(preferences.get().lockedSlots);
         p.layouts.add(new InventoryPreferences.Layout("Death Recovery",recovery.slots(),true));
         return p;
     }
     static void completeIfRestored(Minecraft client,PreferenceStore preferences,List<ItemSpec> current){
-        if(pending(client,preferences)&&arrived&&restored(recovery.slots(),current)){
+        if(pending(client,preferences)&&restored(recovery.slots(),current)){
             clear();client.player.sendSystemMessage(Component.literal("Remembertories: death inventory recovered."));
         }
     }
@@ -95,5 +100,5 @@ public final class DeathRecovery {
         BlockPos p=recovery.point().pos();
         return p.getX()+", "+p.getY()+", "+p.getZ()+" ("+recovery.point().dimension().identifier()+")";
     }
-    public static void clear(){recovery=null;arrived=false;announced=false;}
+    public static void clear(){recovery=null;arrived=false;announced=false;explicitSort=false;}
 }

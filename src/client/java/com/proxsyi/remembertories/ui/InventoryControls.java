@@ -71,6 +71,7 @@ public final class InventoryControls {
         PreferenceContextActions.attach(screen,store,sorter);
         TypeChoiceControls.attach(screen);
         SortNowKey.attach(screen,controller,sorter);
+        DeathInventoryControls.attach(client,screen,controller,store,sorter);
         c.refresh();
     }
     private InventoryControls(Minecraft client, Screen screen, RemembertoriesClient controller,
@@ -293,6 +294,7 @@ public final class InventoryControls {
     }
     private void render(GuiGraphicsExtractor g){
         var p=store.get();
+        DeathInventoryControls.draw(screen,g);
         int left=geometry.remembertoriesLeft(),top=geometry.remembertoriesTop();
         Set<Integer> preferred=new HashSet<>();
         for(var rule:p.rules){
