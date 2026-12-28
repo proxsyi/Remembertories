@@ -47,7 +47,7 @@ public final class ModMenuSettingsScreen extends Screen {
                 var combat=new CombatModeAction();
                 var combatButton=add(CombatModeAction.label(),"",0,0,combat);
                 combat.bind(combatButton);
-                SafetyTooltip.set(combatButton,"ON: Hitting a player with a weapon enters combat for 7 seconds.\nSorting pauses until the combat timer ends.\nNo Survival: Disable combat pause in Survival.\nOFF: Allow sorting during PvP.");
+                SafetyTooltip.set(combatButton,"ON: Hitting a player with a weapon enters combat for 7 seconds.\nSorting pauses until the combat timer ends.\nOFF: Allow sorting during PvP.");
                 var totem=new AutoTotemAction(sorter::reset);
                 var totemButton=add(AutoTotemAction.label(),"",0,1,totem);
                 totem.bind(totemButton);

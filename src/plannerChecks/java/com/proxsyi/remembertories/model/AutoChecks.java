@@ -48,7 +48,7 @@ final class AutoChecks {
         KitSelection.selectAuto();check(KitSelection.selected(p,inventory(a,b,c))==0,"return to Auto");
         System.out.println("PASS 405 Auto cases: mixed kits, shuffle, priority, disabled, manual and auto");
         check(CombatSettings.Mode.ON.enabled(true)&&CombatSettings.Mode.ON.enabled(false),"default pause");
-        check(!CombatSettings.Mode.EXCEPT_SURVIVAL.enabled(true)&&CombatSettings.Mode.EXCEPT_SURVIVAL.enabled(false),"survival exclusion");
+        check(CombatSettings.Mode.EXCEPT_SURVIVAL.enabled(true)&&CombatSettings.Mode.EXCEPT_SURVIVAL.enabled(false),"legacy exclusion becomes enabled");
         check(!CombatSettings.Mode.OFF.enabled(true)&&!CombatSettings.Mode.OFF.enabled(false),"global off");
         System.out.println("PASS PvP preference modes");
         var preferred=new InventoryPreferences();
